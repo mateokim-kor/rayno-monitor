@@ -262,6 +262,16 @@
   .veri-note{display:none;margin:0 0 16px;background:rgba(232,137,59,.08);border:1px solid rgba(232,137,59,.28);
              border-radius:11px;padding:11px 15px;font-size:12.5px;color:var(--ink2);line-height:1.6}
   .veri-note b{color:var(--amber)}
+  /* 데이터 신뢰도 점검 카드 (2026-12) */
+  .dq-card{margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--amber);
+           border-radius:11px;padding:12px 16px;font-size:12.5px;line-height:1.65;color:var(--ink2)}
+  .dq-card .dq-h{font-weight:800;color:var(--ink);font-size:13px;margin-bottom:3px}
+  .dq-card .dq-h span{font-weight:500;color:var(--ink3);font-size:11.5px;margin-left:7px}
+  .dq-card ul{margin:0;padding-left:18px}
+  .dq-card li{margin:2px 0}
+  .dq-card li.dq-warn::marker{color:var(--neg)}
+  .dq-card li.dq-info::marker{color:var(--ink3)}
+  .dq-card b{color:var(--ink)}
 
   /* ── 대시보드 ── */
   #dash{display:none;margin-top:22px}
@@ -1624,7 +1634,7 @@
       </div>
     </div>
     <div class="ctl-group">
-      <span class="ctl-label">감성 ‘없음’</span>
+      <span class="ctl-label" title="감성 ‘없음’(광고·무관 글), 바이럴, 재게시 중복을 집계에서 뺍니다">‘없음’·바이럴·재게시</span>
       <div class="seg" id="noneSeg">
         <button data-none="exclude" class="on">제외</button>
         <button data-none="include">포함</button>
@@ -2507,6 +2517,26 @@ function _rowById(id){
   }
   return _rowIdx.get(id) || null;
 }
+/* ── 재게시 중복 (2026-12) ─────────────────────────────────────
+   같은 카페에 같은 제목·같은 본문의 글이 '글 번호만 바뀌어' 다시 올라오는 경우가 있다(끌올·재등록).
+   링크가 달라 서로 다른 글로 저장되므로, 그대로 두면 같은 의견을 두 번 세게 된다.
+   → 가장 먼저 올라온 것만 집계하고 나머지는 분석에서 뺀다. (데이터는 지우지 않는다) */
+let REPOST_IDS = new Set();
+function _rpNorm(v){ return String(v==null?'':v).replace(/[\u200b\ufeff]/g,'').replace(/\s+/g,' ').trim(); }
+function markReposts(rows){
+  const out=new Set(), first=new Map();
+  const ordered=rows.slice().sort((a,b)=>{ const da=normDate(a.date)||'', db=normDate(b.date)||''; return da<db?-1:(da>db?1:((a.seq||0)-(b.seq||0))); });
+  for(const r of ordered){
+    const body=_rpNorm(r.body);
+    if(body.length<30) continue;      // 짧은 댓글("레이노 추천합니다" 등)은 우연히 같을 수 있어 건드리지 않는다
+    const key=_rpNorm(r.cafe)+'\u0001'+(r.isPost?'P':'C')+'\u0001'+_rpNorm(r.isPost?r.title:(r.parentTitle||''))+'\u0001'+body;
+    const lk=_rpNorm(r.isPost?r.link:(r.parentLink||r.link));
+    if(!first.has(key)) first.set(key, lk);
+    else if(first.get(key)!==lk) out.add(r.id);   // 같은 글(같은 링크) 안에서의 반복은 재게시가 아니다
+  }
+  return out;
+}
+function isRepost(r){ return !!(r && REPOST_IDS.has(r.id)); }
 function rebuildRAW(fname){
   const store = loadStore();
   _typeUnionCache=null;   // 데이터 변경 시 유형 목록 캐시 무효화
@@ -2516,6 +2546,7 @@ function rebuildRAW(fname){
   const vTypeN = rows.filter(r=>r.vType && r.vType.trim()).length;
   RAW = { rows, meta:{ fname: fname || (RAW&&RAW.meta&&RAW.meta.fname) || '누적 데이터',
           sheetName:'(누적)', total:rows.length, vSentN, vTypeN } };
+  try{ REPOST_IDS = markReposts(rows); }catch(e){ REPOST_IDS = new Set(); }
 }
 
 // ── 중복 정리: 같은 내용(날짜만 다른) 글을 하나로 합치기 ──
@@ -2696,7 +2727,8 @@ function _weeklyInsights(){
     '가격':['가격','견적','비싸','할인','비용'],
     '고객 응대':['환불','보증','연락','예약','응대','as','a/s']
   };
-  const dated=((typeof RAW!=='undefined'&&RAW&&RAW.rows)||[]).map(r=>({r,d:normDate(r.date)})).filter(x=>x.d);
+  // 광고('없음')·재게시는 '브랜드 언급'이 아니므로 뺀다. (예전엔 광고 글이 늘어도 "브랜드 언급이 늘었다"고 나왔다)
+  const dated=((typeof RAW!=='undefined'&&RAW&&RAW.rows)||[]).filter(r=>{ const s=sentOf(r); return (s==='긍정'||s==='부정'||s==='중립') && !isRepost(r); }).map(r=>({r,d:normDate(r.date)})).filter(x=>x.d);
   let maxD=''; dated.forEach(x=>{ if(x.d>maxD)maxD=x.d; });
   let recN=0,prevN=0,recPos=0,recNeg=0,recNeu=0,prevPos=0,prevNeg=0; const recNegTxt=[],prevNegTxt=[]; const kwAll={};
   const ALLKW=Object.values(ISSUE).reduce((a,b)=>a.concat(b),[]);
@@ -2714,22 +2746,27 @@ function _weeklyInsights(){
   function themeNeg(txts){ const c={}; for(const th in ISSUE){ c[th]=0; txts.forEach(t=>{ if(ISSUE[th].some(k=>t.indexOf(k.toLowerCase())>=0)) c[th]++; }); } return c; }
   const rc=themeNeg(recNegTxt), pc=themeNeg(prevNegTxt);
   let topTheme=null,topDelta=0;
-  for(const th in ISSUE){ const d=(rc[th]||0)-(pc[th]||0); if(d>topDelta && (rc[th]||0)>=2){ topDelta=d; topTheme=th; } }
+  for(const th in ISSUE){ const d=(rc[th]||0)-(pc[th]||0); if(d>topDelta && d>=2 && (rc[th]||0)>=3){ topDelta=d; topTheme=th; } }   // 1~2건 변동은 '증가'로 단정하지 않는다
   let line2, kwForDesc='';
-  if(topTheme){ line2=topTheme+' 이슈가 증가했어요.';
+  if(topTheme){ line2=topTheme+' 관련 부정 글이 늘었어요.';
     let best='',bn=0; ISSUE[topTheme].forEach(k=>{ let n=0; recNegTxt.forEach(t=>{ if(t.indexOf(k.toLowerCase())>=0)n++; }); if(n>bn){bn=n;best=k;} }); kwForDesc=best;
   } else line2='큰 이슈 없이 안정적이에요.';
-  const cl=(recPos+recNeg)||1; const pr=Math.round(recPos/cl*100);   // 긍정률=중립 제외
+  const opN=recPos+recNeg; const cl=opN||1; const pr=Math.round(recPos/cl*100);   // 긍정률=중립 제외
+  const SMALL_OP=10;   // 의견 글(긍정+부정)이 이보다 적으면 긍정률을 단정하지 않는다
   const desc = topTheme
-    ? `긍정 반응은 유지되고 있으나, ${topTheme}${kwForDesc?` ‘${escapeHtml(kwForDesc)}’`:''} 관련 언급이 확산되고 있습니다. 주요 이슈를 확인하고 선제 대응을 권장합니다.`
-    : `최근 7일 특별한 리스크 신호는 보이지 않습니다. 긍정률 ${pr}%(중립 제외)로 안정적인 흐름이에요.`;
+    ? `최근 7일 부정 글 ${recNeg}건 중 ‘${topTheme}’ 관련이 ${rc[topTheme]||0}건으로, 전주(${pc[topTheme]||0}건)보다 늘었습니다.${kwForDesc?` 자주 나온 표현은 ‘${kwForDesc}’입니다.`:''} 원문을 확인해 주세요.`
+    : (opN>=SMALL_OP
+        ? `최근 7일 부정 글이 특정 주제로 몰리지 않았습니다. 긍정률은 ${pr}%입니다. (긍정+부정 ${opN}건 기준 · 중립 제외)`
+        : `최근 7일 부정 글이 특정 주제로 몰리지 않았습니다. 의견 글(긍정+부정)이 ${opN}건뿐이라 긍정률은 참고용입니다.`);
   const slides=[{eb:'이번 주 인사이트', badge:'WEEKLY SUMMARY', head:escapeHtml(line1)+'<br>'+escapeHtml(line2), desc}];
   if(recN>0){
     const cl2=(recPos+recNeg)||1, pr2=Math.round(recPos/cl2*100);   // 긍정률=중립 제외(전주와 동일 기준)
     let s2;
-    if(prevN>0){ const ppr=Math.round(prevPos/((prevPos+prevNeg)||1)*100); const dp=pr2-Math.round(recPos/cl2*100)+0; const diff=pr2-ppr; s2=Math.abs(diff)<3?'전주와 비슷한 수준이에요.':(diff>0?`전주 대비 +${diff}%p 올랐어요.`:`전주 대비 ${diff}%p 내렸어요.`); }
+    const prevOp=prevPos+prevNeg;
+    if(prevN>0 && opN>=SMALL_OP && prevOp>=SMALL_OP){ const ppr=Math.round(prevPos/prevOp*100); const diff=pr2-ppr; s2=Math.abs(diff)<3?'전주와 비슷한 수준이에요.':(diff>0?`전주 대비 +${diff}%p 올랐어요.`:`전주 대비 ${diff}%p 내렸어요.`); }
+    else if(prevN>0) s2='전주와 비교하기엔 의견 글이 적어요.';
     else s2='이번 주 여론 흐름이에요.';
-    slides.push({eb:'여론 동향', badge:'SENTIMENT', head:`긍정률은 ${pr2}%,<br>${escapeHtml(s2)}`, desc:`최근 7일 긍정 ${recPos} · 부정 ${recNeg} · 중립 ${recNeu}건이 집계됐어요.`});
+    slides.push({eb:'여론 동향', badge:'SENTIMENT', head:(opN>=SMALL_OP?`긍정률은 ${pr2}%,<br>${escapeHtml(s2)}`:`의견 글이 ${opN}건으로 적어<br>긍정률은 참고용이에요.`), desc:`최근 7일 긍정 ${recPos} · 부정 ${recNeg} · 중립 ${recNeu}건이 집계됐어요. (긍정률 = 긍정÷(긍정+부정), 중립 제외)`});
   }
   const kwTop=Object.entries(kwAll).sort((a,b)=>b[1]-a[1])[0];
   if(kwTop && kwTop[1]>=2){
@@ -2781,7 +2818,81 @@ function computeAlerts(){
     A.push(['red','📍',`최근 부정 언급이 ‘<b>${escapeHtml(negTop[0])}</b>’에 집중(<b>${negTop[1]}건</b>). 해당 카페를 우선 대응하세요.`]);
   return {enough:true,A,maxD};
 }
-function renderAlerts(){ const el=document.getElementById('dashAlert'); if(el) el.innerHTML=''; }  // 알림은 한 줄 브리핑 카드로 통합
+/* ── 데이터 신뢰도 점검 (2026-12) ───────────────────────────────
+   수치를 읽기 전에 알아야 할 '데이터 자체의 한계'를 대시보드 맨 위에 알려준다.
+   재게시 중복 · 표본 부족 · 시공점 후기 쏠림 · 수집 범위 축소 · 수집 공백 · 미검증 비율.
+   해당 사항이 없으면 아무것도 표시하지 않는다. */
+function _ciHalf(k,n){ if(!n) return 0; const z=1.96, p=k/n; return z*Math.sqrt(p*(1-p)/n + z*z/(4*n*n))/(1+z*z/n)*100; }   // 95% 표본 오차(%p)
+function _dqDayDiff(a,b){ return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000); }
+function _dqPeriodRows(){
+  const rows=(RAW&&RAW.rows)||[];
+  if(state.dateMode==='month' && state.month) return rows.filter(r=>{ const d=normDate(r.date); return d && d.slice(0,7)===state.month; });
+  if(state.dateMode==='range' && (state.from||state.to)) return rows.filter(r=>{ const d=normDate(r.date); if(!d) return false; if(state.from&&d<state.from) return false; if(state.to&&d>state.to) return false; return true; });
+  return rows;
+}
+function dataQualityNotes(viewRows){
+  const N=[]; const full=/^\d{4}-\d{2}-\d{2}$/; viewRows=viewRows||[];
+  const isAn=s=>s==='긍정'||s==='부정'||s==='중립';
+  const periodSet=(state.dateMode==='month'&&state.month)||(state.dateMode==='range'&&(state.from||state.to));
+  const perAll=_dqPeriodRows();
+  let per=perAll.map(r=>({r,d:normDate(r.date)})).filter(x=>full.test(x.d));
+  if(!periodSet && per.length){   // '전체 기간'일 때는 최근 60일만 점검(오래전 변화로 경고가 계속 뜨지 않게)
+    let mx=''; per.forEach(x=>{ if(x.d>mx) mx=x.d; }); const lo=_dayShift(mx,-59); per=per.filter(x=>x.d>=lo);
+  }
+  // 1) 표본 크기
+  let pos=0,neg=0; viewRows.forEach(r=>{ const s=sentOf(r); if(s==='긍정')pos++; else if(s==='부정')neg++; });
+  const op=pos+neg;
+  if(op>0 && op<30) N.push(['warn',`의견 글(긍정+부정)이 <b>${op}건</b>뿐이라 긍정률은 참고용입니다. (표본 오차 약 ±${_ciHalf(pos,op).toFixed(0)}%p)`]);
+  // 2) 긍정이 시공점 후기에 쏠렸는지
+  if(pos>=10){
+    const shop=viewRows.filter(r=>sentOf(r)==='긍정' && (/시공\s*대리점/.test(r.posReason||'') || /업체명\s*[:：]/.test(r.body||'')));
+    if(shop.length/pos>=0.2){
+      const tk={};
+      shop.forEach(r=>{ const m=String(r.body||'').match(/업체명\s*[:：]\s*([^\n]{2,40})/); if(!m) return;
+        const seen=new Set();
+        m[1].split(/2\s*\.|시공\s*서비스/)[0].replace(/[()\[\]（）\/·,\-\u200b\ufeff]/g,' ').split(/\s+/).forEach(w=>{
+          w=w.trim(); if(w.length>=3 && !/^\d/.test(w) && !seen.has(w)){ seen.add(w); tk[w]=(tk[w]||0)+1; } }); });
+      const top=Object.entries(tk).sort((a,b)=>b[1]-a[1])[0];
+      const rest=pos-shop.length, ex=(rest+neg)?Math.round(rest/(rest+neg)*100):0;
+      N.push(['warn',`긍정 ${pos}건 중 <b>시공점 후기가 ${shop.length}건(${Math.round(shop.length/pos*100)}%)</b>입니다${(top&&top[1]>=3)?` (‘${escapeHtml(top[0])}’ ${top[1]}건)`:''}. 시공점 후기를 빼면 긍정률은 <b>${ex}%</b>입니다.`]);
+    }
+  }
+  if(per.length){
+    const ds=per.map(x=>x.d).sort(); const a=ds[0], b=ds[ds.length-1]; const span=_dqDayDiff(a,b)+1;
+    // 3) 수집 범위 — 글이 수집된 카페 수가 기간 앞쪽보다 뒤쪽에서 크게 줄었는지
+    if(span>=14){
+      const cut=span>=21?3:2, step=Math.floor(span/cut);
+      const aEnd=_dayShift(a,step-1), bStart=_dayShift(b,-(step-1));
+      const A=new Set(), B=new Set();
+      per.forEach(x=>{ if(x.d<=aEnd) A.add(x.r.cafe); else if(x.d>=bStart) B.add(x.r.cafe); });
+      if(A.size>=10 && B.size<=A.size*0.6)
+        N.push(['warn',`글이 수집된 카페가 기간 초반 <b>${A.size}곳</b>에서 후반 <b>${B.size}곳</b>으로 줄었습니다. 수집 범위가 달라져 앞뒤 수치를 그대로 비교하기 어렵습니다.`]);
+    }
+    // 4) 수집 공백
+    const uq=[...new Set(ds)]; let g=0, ga='', gb='';
+    for(let i=1;i<uq.length;i++){ const gap=_dqDayDiff(uq[i-1],uq[i])-1; if(gap>g){ g=gap; ga=_dayShift(uq[i-1],1); gb=_dayShift(uq[i],-1); } }
+    if(g>=4) N.push(['warn',`<b>${ga.slice(5).replace('-','/')} ~ ${gb.slice(5).replace('-','/')}</b> ${g}일 동안 수집된 글이 없습니다. 이 기간의 여론은 반영되지 않았습니다. (연휴 또는 수집 중단)`]);
+  }
+  // 5) 재게시 중복
+  const rep=perAll.filter(r=>isRepost(r) && isAn(sentOf(r))).length;
+  if(rep && state.excludeNone) N.push(['info',`같은 글이 다시 올라온 <b>재게시 ${rep}건</b>은 한 번만 세도록 집계에서 뺐습니다.`]);
+  // 6) 검증 진행
+  const unv=perAll.filter(r=>!isVerified(r)).length;
+  if(perAll.length && unv/perAll.length>=0.1){
+    const pc=Math.round(unv/perAll.length*100);
+    N.push(['info', state.mode==='strict'
+      ? `이 기간 수집 글 중 <b>${unv.toLocaleString()}건(${pc}%)이 아직 검증 전</b>이라 집계에서 빠져 있습니다. 검증이 끝나면 수치가 달라질 수 있습니다.`
+      : `이 기간 수집 글 중 <b>${unv.toLocaleString()}건(${pc}%)은 AI 추정 감성</b>입니다. 사람이 검증하면 수치가 달라질 수 있습니다.`]);
+  }
+  return N.sort((x,y)=>(x[0]==='warn'?0:1)-(y[0]==='warn'?0:1));
+}
+function renderAlerts(viewRows){
+  const el=document.getElementById('dashAlert'); if(!el) return;
+  let N=[]; try{ N=dataQualityNotes(viewRows); }catch(e){ N=[]; }
+  if(!N.length){ el.innerHTML=''; return; }
+  el.innerHTML='<div class="dq-card"><div class="dq-h">데이터 신뢰도 점검<span>수치를 읽기 전에 확인하세요</span></div><ul>'
+    + N.map(n=>`<li class="dq-${n[0]}">${n[1]}</li>`).join('') + '</ul></div>';
+}
 function render(){
   try{_updPeriodPill();}catch(_){}
   if(!RAW) return;
@@ -2800,7 +2911,9 @@ function render(){
   }
 
   // 1.5) 감성 '없음' 기본 제외 (요청: 대시보드 기본 디폴트로 '없음' 숨김)
-  if(state.excludeNone) rows = rows.filter(r=>sentOf(r)!=='없음');
+  //      '바이럴'(자사 홍보성 글)과 재게시 중복(같은 글이 새 번호로 다시 올라온 것)도 함께 제외한다 — 리포트 탭과 같은 기준.
+  //      '포함'으로 바꾸면 수집된 글을 있는 그대로 모두 보여준다.
+  if(state.excludeNone) rows = rows.filter(r=>{ const s=sentOf(r); return s!=='없음' && s!=='바이럴' && !isRepost(r); });
 
   // 2) 게시글 유형 필터 — 꺼진 유형 제거 (KPI 포함 전체에 적용)
   //    유형이 비어있는(미분류) 행은 항상 포함
@@ -2817,7 +2930,7 @@ function render(){
   VIEW = { typeFiltered, drill };
 
   renderVeriNote();
-  renderAlerts();
+  renderAlerts(typeFiltered);
   renderBrief(typeFiltered);
   renderFilterStatus(typeFiltered.length, drill.length);
   renderKPIs(typeFiltered);            // 카드 = 유형필터 적용된 전체 감성 분포 (클릭 토글)
@@ -2944,7 +3057,7 @@ function renderKPIs(rows){
     {lab:'긍정',    val:pos,  meta:classified?`${(pos/classified*100).toFixed(1)}%`:'-', cls:'k-pos', sent:'긍정', icon:'smile'},
     {lab:'부정',    val:neg,  meta:classified?`${(neg/classified*100).toFixed(1)}%`:'-', cls:'k-neg', sent:'부정', icon:'frown'},
     {lab:'중립',    val:neu,  meta:classified?`${(neu/classified*100).toFixed(1)}%`:'-', cls:'k-neu', sent:'중립', icon:'meh'},
-    {lab:'긍정률',  val:rate+'%', meta:`긍정+부정 ${opin.toLocaleString()}건 기준 · 중립 제외`, cls:'k-plain', sent:null, icon:'trend'},
+    {lab:'긍정률',  val:rate+'%', meta:`긍정+부정 ${opin.toLocaleString()}건 기준 · 중립 제외${opin?` · 표본 오차 ±${_ciHalf(pos,opin).toFixed(1)}%p`:''}`, cls:'k-plain', sent:null, icon:'trend'},
   ];
   document.getElementById('kpis').innerHTML = cards.map(c=>{
     const clickable = !!c.sent;
@@ -3949,7 +4062,9 @@ document.getElementById('settings').addEventListener('keydown', e=>{
 // ════════════════════════════════════════════════════
 const RP = {mode:'all', month:'', from:'', to:''};
 let RP_ROWS = [];
-const rsent = r => r.vSent || r.aiSent || '';
+// 대시보드와 같은 기준: '검증값만' 모드에서는 AI 추정값을 쓰지 않는다.
+// (예전엔 리포트 탭만 AI 추정값을 섞어 써서, 같은 기간인데 대시보드와 긍정률이 달랐다)
+const rsent = r => (state.mode==='strict') ? (r.vSent || '') : (r.vSent || r.aiSent || '');
 const rtype = r => r.vType || r.aiType || '';
 
 function monthShift(ym, delta){ let [y,m]=ym.split('-').map(Number); m+=delta; while(m<1){m+=12;y--;} while(m>12){m-=12;y++;} return y+'-'+String(m).padStart(2,'0'); }
@@ -3971,7 +4086,9 @@ function rpBounds(p){
 function rpDays(b){ if(!b||!b.from||!b.to) return 0; return Math.round((new Date(b.to+'T00:00:00')-new Date(b.from+'T00:00:00'))/86400000)+1; }
 function rpRows(p){
   // 감성이 '없음'인 데이터는 리포트에서 제외
-  const rows=RAW.rows.filter(r=>rsent(r)!=='없음' && rsent(r)!=='바이럴');
+  //  + 재게시 중복 제외, '검증값만' 모드에서는 미검증 글 제외 (대시보드와 동일)
+  const _strict=(state.mode==='strict');
+  const rows=RAW.rows.filter(r=>{ const s=rsent(r); return s!=='없음' && s!=='바이럴' && !isRepost(r) && (!_strict || isVerified(r)); });
   if(p.mode==='month'&&p.month) return rows.filter(r=>{const d=normDate(r.date); return d&&d.slice(0,7)===p.month;});
   if(p.mode==='range'&&(p.from||p.to)) return rows.filter(r=>{const d=normDate(r.date); if(!d)return false; if(p.from&&d<p.from)return false; if(p.to&&d>p.to)return false; return true;});
   return rows.slice();
@@ -4015,7 +4132,7 @@ function rpTrend(set,p){
   dated.forEach(x=>{ let key; if(byMonth) key=x.d.slice(0,7); else {const day=+x.d.slice(8,10); key=(Math.floor((day-1)/7)+1)+'주차';}
     map[key]=map[key]||{total:0,pos:0,neg:0,neu:0}; map[key].total++;
     if(x.s==='긍정')map[key].pos++; else if(x.s==='부정')map[key].neg++; else if(x.s==='중립')map[key].neu++; });
-  return Object.keys(map).sort().map(k=>{const v=map[k],cl=v.pos+v.neg+v.neu;
+  return Object.keys(map).sort().map(k=>{const v=map[k],cl=v.pos+v.neg;   // 긍정률=긍정÷(긍정+부정), 중립 제외 (다른 화면과 동일)
     return {label:byMonth?k.replace('-','.'):k, total:v.total, posRate:cl?Math.round(v.pos/cl*100):0, neg:v.neg};});
 }
 function dlt(cur,prev,pp){ // 변화량 문구
@@ -4562,8 +4679,8 @@ function _renderReportImpl(){
      <h3><span class="dot"></span>핵심 요약</h3>
      <div class="rep-kpis">
        <div class="rk"><div class="rk-l">총 언급량</div><div class="rk-v">${M.total.toLocaleString()} ${volDelta}</div><div class="rk-m">게시글 ${M.posts} · 댓글 ${M.cmts}</div></div>
-       <div class="rk"><div class="rk-l">긍정률</div><div class="rk-v" style="color:var(--pos)">${M.posRate.toFixed(1)}% ${prDelta}</div><div class="rk-m">분류 ${M.classified}건 기준</div></div>
-       <div class="rk"><div class="rk-l">부정률</div><div class="rk-v" style="color:var(--neg)">${M.negRate.toFixed(1)}%</div><div class="rk-m">부정 ${M.neg}건</div></div>
+       <div class="rk"><div class="rk-l">긍정률</div><div class="rk-v" style="color:var(--pos)">${M.posRate.toFixed(1)}% ${prDelta}</div><div class="rk-m">긍정+부정 ${M.pos+M.neg}건 기준 · 중립 제외</div></div>
+       <div class="rk"><div class="rk-l">부정률</div><div class="rk-v" style="color:var(--neg)">${M.negRate.toFixed(1)}%</div><div class="rk-m">부정 ${M.neg}건 · 긍정+부정 기준</div></div>
        <div class="rk"><div class="rk-l">활동 카페</div><div class="rk-v">${M.cafes}곳</div><div class="rk-m">글이 올라온 카페 수</div></div>
      </div>
      <div class="rep-sentbar">
@@ -11055,8 +11172,8 @@ function _aiAnswer(q){
   if(/언급|감성|긍정|부정|중립|여론|버즈|모니터링/.test(t)){
     if(typeof RAW==='undefined'||!RAW||!RAW.rows||!RAW.rows.length) return '아직 온라인 모니터링 데이터가 없어요.';
     let pos=0,neg=0,neu=0; RAW.rows.forEach(r=>{ const sv=(typeof sentOf==='function')?sentOf(r):''; if(sv==='긍정')pos++; else if(sv==='부정')neg++; else if(sv==='중립')neu++; });
-    const tot=RAW.rows.length, cl=pos+neg+neu, rate=cl?(pos/cl*100).toFixed(1):'0';
-    return '총 언급량은 '+tot.toLocaleString()+'건이에요.\n· 긍정 '+pos.toLocaleString()+' · 부정 '+neg.toLocaleString()+' · 중립 '+neu.toLocaleString()+'\n· 긍정률 '+rate+'%';
+    const cl=pos+neg+neu, tot=cl, _op=pos+neg, rate=_op?(pos/_op*100).toFixed(1):'0';   // 광고·무관 글 제외 · 긍정률=중립 제외
+    return '광고·무관 글을 뺀 언급량은 '+tot.toLocaleString()+'건이에요.\n· 긍정 '+pos.toLocaleString()+' · 부정 '+neg.toLocaleString()+' · 중립 '+neu.toLocaleString()+'\n· 긍정률 '+rate+'% (긍정÷(긍정+부정), 중립 제외)';
   }
 
   return '데이터 기반으로 이런 걸 물어볼 수 있어요:\n\n【매출】\n· "5월 매출 얼마야?" · "전체 매출은?"\n· "엔드리스 지부 매출은?" · "B2C 매출은?"\n· "매출 상위 지부는? · 매출 상위 대리점은?"\n\n【품질보증서】\n· "보증서 총 몇 건?" · "스페셜 보증서 몇 건?"\n· "지난주 팬텀II 전면 기준 보증서 몇 건?"\n· "6월 크로마 보증서 건수" · "전면 기준 제품별로 보여줘"\n\n【모니터링】\n· "언급량/감성 어때?"';
@@ -11549,6 +11666,7 @@ boot();
   var ERP_STATUS='erp_status.json';
   var FRESH_ERP=70*60*1000;        // ERP: 매시간 → 70분
   var FRESH_MON=26*60*60*1000;     // 모니터링: 일 단위 → 26시간
+  var RUN_MAX=20*60*1000;          // '수집 중' 표시를 믿는 최대 시간(정상 수집은 1~2분)
   var _cache={}, _shownWs=null;
 
   function wsNow(){ return (typeof workspace!=='undefined')?workspace:'cafe'; }
@@ -11564,9 +11682,17 @@ boot();
     if(ws==='rayno'){
       return Promise.resolve(sbGetJson(ERP_STATUS)).then(function(s){
         if(s){
-          var t=s.lastSuccess?new Date(s.lastSuccess).getTime():(s.at?new Date(s.at).getTime():0);
-          return {ok:!!t, ms:t, running:s.state==='running', error:s.state==='error',
-                  msg:(s.message||s.reason||'')};
+          var at=s.at?new Date(s.at).getTime():0;
+          // 수집 도중 PC가 절전되면 '수집 중' 상태가 그대로 남는다. 예전엔 이때 '연동 중…'이 계속 뜨고
+          // 지연 경고 배너까지 가려졌다 → 20분이 넘은 '수집 중'은 믿지 않고 마지막 성공 시각으로 판단한다.
+          var run=(s.state==='running') && at && (Date.now()-at < RUN_MAX);
+          var stuck=(s.state==='running') && !run;
+          var info={ok:false, ms:0, running:!!run, error:(s.state==='error'),
+                    msg:(stuck?'수집이 도중에 멈춘 것으로 보입니다':(s.message||s.reason||'')), raw:s};
+          if(s.lastSuccess){ info.ms=new Date(s.lastSuccess).getTime(); info.ok=!!info.ms; return info; }
+          // 마지막 성공 시각이 없으면(예전 수집기 기록) 실패한 시각 대신 매출 파일의 실제 갱신 시각을 쓴다
+          return Promise.resolve(_mt(SUPA.salesFile)).then(function(m){
+            info.ms=(m&&m.ms)||at; info.ok=!!info.ms; return info; });
         }
         return _mt(SUPA.salesFile);
       }).catch(function(){ return _mt(SUPA.salesFile); });
@@ -11653,6 +11779,16 @@ boot();
       fresh=FRESH_ERP;
     } else { label='모니터링'; fresh=FRESH_MON; }
     var info=_cache[ws];
+    // 보증서·글라스케어 화면은 '그 항목'의 수집 결과로 표시한다(ERP와 서버가 달라 성공·실패가 따로 난다)
+    if(ws==='rayno' && info && info.raw && info.raw.parts){
+      var _pk=(label==='ERP') ? 'erp' : ((_rv==='glass') ? 'glass' : 'warranty');
+      var _P=info.raw.parts[_pk];
+      if(_P){
+        var _pms=_P.at?new Date(_P.at).getTime():0;
+        info={ok:!!(_pms||info.ms), ms:(_pms||info.ms), running:info.running, error:(_P.ok===false),
+              msg:(_P.ok===false?(_P.msg||info.msg):''), raw:info.raw};
+      }
+    }
     renderBanner(ws, label, info);
     if(!info || !info.ok){ dot.className='erp-dot'; dot.style.background='#9aa'; txt.innerHTML='<b>'+label+'</b> 연동 정보 없음'; return; }
     var age=Date.now()-info.ms, when=fmt(info.ms);
