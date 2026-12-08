@@ -1583,23 +1583,31 @@
      SKIN-2026-12 · 디자인 개편 — 밝고 단정한 톤 + 레이노 오렌지(#F4911C) 한 가지 포인트
      · 이 블록이 위쪽 옛 규칙을 덮어씁니다. 되돌리려면 이 블록(SKIN-2026-12 ~ /SKIN-2026-12)만 지우면 됩니다.
        (단, 글자 굵기 800·900 → 700 통일과 화면 코드 안의 색 정리는 블록 밖에도 적용됨 — 완전히 되돌리려면 index_backup_20261208_* 사용)
-     · 규칙  ① 바탕은 옅은 회색, 카드는 흰색 + 얇은 테두리(그림자는 거의 없음)
+     · 규칙  ① 바탕·카드는 따뜻한 종이색(순백은 쓰지 않음) + 얇은 테두리(그림자는 거의 없음)
              ② 오렌지는 '지금 선택된 것 · 누를 수 있는 핵심 버튼'에만
              ③ 초록=긍정, 빨강=부정, 회색=중립 · 그 밖의 색은 쓰지 않음
              ④ 글자 굵기는 500(보통) / 600(조금 굵게) / 700(제목·숫자) 세 가지
      ═══════════════════════════════════════════════════════════════════════ */
   :root{
-    --page:#f5f6f8; --card2:#f8f9fb;
-    --line:#ebedf1; --line2:#dcdfe6;
-    --ink:#16181d; --ink2:#4b5260; --ink3:#8a909c;
-    --amber-ink:#b45f06; --amber-bg:#fff4e5; --amber-line:#fbd6a3;
+    /* 2026-12-08 눈부심 줄이기 — 순백(#fff)을 쓰지 않는다.
+       바탕·카드를 따뜻한 종이색으로 한 단계 낮추고, 글자는 새까만 색 대신 부드러운 먹색.
+       밝기 순서: page(가장 어두움) < bg2 < card2 < card(가장 밝음) */
+    --page:#ecebe4;
+    --card:#f9f8f4; --bg:#f9f8f4; --topbar:#f9f8f4;
+    --card2:#f2f0e9; --bg2:#f0eee7;
+    --line:#e4e1d8; --line2:#d3cfc3;
+    --ink:#24231f; --ink2:#56544d; --ink3:#8c897f;
+    --amber-ink:#a35604; --amber-bg:#fbecd5; --amber-line:#f1cd98;
     --pos-ink:#147a4a; --neg-ink:#c22a1f;
     --r:16px;
-    --shadow:0 1px 2px rgba(16,24,40,.04);
-    --shadow-sm:0 1px 2px rgba(16,24,40,.03);
-    --shadow-pop:0 12px 32px rgba(16,24,40,.12);
-    --sb-bg:#ffffff; --sb-line:#ebedf1; --sb-ink:#4b5260; --sb-dim:#9aa0ab; --sb-hover:#f4f5f7;
-    --bar:#b4bbc7;   /* 강조하지 않는 막대(회색) */
+    --shadow:0 1px 2px rgba(40,34,16,.04);
+    --shadow-sm:0 1px 2px rgba(40,34,16,.03);
+    --shadow-pop:0 12px 32px rgba(40,34,16,.14);
+    --sb-bg:#f4f2ec; --sb-line:#e4e1d8; --sb-ink:#56544d; --sb-dim:#99968c; --sb-hover:#eae7de;
+    --bar:#b9b5a8;   /* 강조하지 않는 막대(회색) */
+  }
+  @media print{   /* 인쇄·PDF 저장은 예전처럼 흰 종이 */
+    :root{ --page:#fff; --card:#fff; --bg:#fff; --topbar:#fff; --card2:#f8f9fb; --bg2:#f5f5f7; --line:#ebedf1; --line2:#dcdfe6; --ink:#16181d; --ink2:#4b5260; --ink3:#8a909c; }
   }
   html[data-theme="dark"]{
     --amber-ink:#ffb55c; --amber-bg:rgba(244,145,28,.14); --amber-line:rgba(244,145,28,.40);
@@ -1857,7 +1865,7 @@
 
   /* ── 중립은 어디서나 회색 ──────────────────────────────── */
   .tagm.neu,.pill.neu{background:var(--bg2);color:var(--ink2)}
-  .rep-sentbar .sb.neu{background:#9ca4b1}
+  .rep-sentbar .sb.neu{background:var(--bar)}
 
   /* ── 레이노 데이터(ERP) 화면 ───────────────────────────── */
   .hero-wrap{border-top:1px solid var(--line)}
@@ -1870,6 +1878,7 @@
   .hero-insight{background:var(--card2);border:1px solid var(--line)}
   .iv th{background:var(--card2);color:var(--ink2);font-weight:600;border-bottom:1px solid var(--line2)}
   .iv-sticky th.l{background:var(--card2)}
+  .brief-pager button:hover{background:var(--card)}
   .iv .roll-grp td{font-weight:700}
   .iv tr.sub td{background:var(--bg2);font-weight:700}
   .iv tr.grand td,.iv tr.grand td.l{background:var(--card2);color:var(--ink);font-weight:700;border-top:1px solid var(--line2)}
@@ -1899,6 +1908,148 @@
   .sw-val{border:1px solid var(--line);border-radius:7px;background:var(--card);padding:4px 6px;font-family:var(--font);font-size:12.5px;color:var(--ink);font-variant-numeric:tabular-nums}
   .sw-val:hover{border-color:var(--line2)}
   .sw-val:focus{border-color:var(--amber);outline:none}
+  /* ── CRAFT-BEGIN · 2026-12-08 다듬기 — '찍어낸 대시보드' 느낌 줄이기 ─────────
+     ① 상자를 줄인다: 핵심 숫자는 카드 다섯 장 대신 칸막이만 있는 한 줄 띠
+     ② 둥글기를 줄인다: 카드 10px · 버튼/입력 8px · 칩/배지 6px. 알약 모양은 켜고 끄는 스위치에만
+     ③ 꾸밈을 뺀다: 숫자 옆 아이콘 칩, 색 바탕 배지, 제목 앞 아이콘, 화면 제목 아래 설명 한 줄
+     ④ 숫자는 자릿수가 맞게(tabular-nums) */
+  :root{ --r:10px; }
+
+  /* 머리말: 제목만. 연동 상태는 오른쪽 끝에 작은 글씨로 */
+  .wrap.has-sidebar header h1{font-size:22px;letter-spacing:-.02em}
+  .wrap.has-sidebar header .sub{display:none}
+  .wrap.has-sidebar header .brand{flex:1;min-width:0}
+  header .erp-live{margin-left:auto;padding:0;border:none;border-radius:0;background:none;box-shadow:none;gap:7px;font-size:12px;color:var(--ink3)}
+  header .erp-live .erp-live-txt b{font-weight:600;color:var(--ink2)}
+  header .erp-dot,header .erp-dot.pulse{width:7px;height:7px;animation:none;box-shadow:none}
+
+  /* 사이드바 */
+  .rsb-item{border-radius:7px}
+  .rsb-ai,html[data-theme="dark"] .rsb-ai{background:transparent;border:1px solid var(--sb-line);border-radius:8px}
+  .rsb-ai-ic{width:20px;height:20px;border-radius:0;background:none;color:var(--amber)}
+  .rsb-ai-ic svg{width:17px;height:17px}
+  .rsb-ai-t{font-weight:600}
+  .rsb-ai-b{border-color:var(--line2);color:var(--ink2);border-radius:6px;font-weight:600}
+  .rsb-ai-b:hover{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber-ink)}
+
+  /* 핵심 숫자: 한 줄 띠 (칸 사이 1px 선은 바탕색이 비쳐 보이는 틈) */
+  .kpis{gap:1px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .kpi,.kpi:hover,.kpi.clickable:hover{border:none;border-radius:0;transform:none;box-shadow:1px 0 0 var(--line),0 1px 0 var(--line)}
+  .kpi{padding:16px 20px 14px;min-height:0;background:transparent}
+  .kpi.clickable:hover{background:var(--card2)}
+  .kpi-ic{display:none}
+  .kpi .lab{padding-right:0;font-size:12.5px;color:var(--ink3)}
+  .kpi .val,.kpi.k-pos .val,.kpi.k-neg .val,.kpi.k-neu .val{font-size:28px;margin-top:8px}
+  .kpi .meta,.kpi.k-plain .meta{margin-top:6px;min-height:20px}
+  .kpi-chip,.kpi.k-pos .kpi-chip,.kpi.k-neg .kpi-chip{height:auto;padding:0;background:none;font-weight:600}
+  .kpi.active,.kpi.k-pos.active,.kpi.k-neg.active,.kpi.k-neu.active,.kpi.active:hover{border:none;
+    background:var(--amber-bg);box-shadow:inset 0 -2px 0 var(--amber),1px 0 0 var(--line),0 1px 0 var(--line)}
+  @media(max-width:1320px){
+    .kpi{padding:14px 16px 12px}
+    .kpi .lab{padding-right:0}
+    .kpi .val,.kpi.k-pos .val,.kpi.k-neg .val,.kpi.k-neu .val{font-size:24px}
+  }
+
+  /* 둥글기 */
+  .tooltgl,.hdr-datepill,.hdr-search,.wrap.has-sidebar .hdr-search,.seg,.pm-vtoggle,.wtabs,.veri-note,
+  .hero-card,.u-row,.insight,.rep-quote,.rep-note-text .rep-idea{border-radius:8px}
+  .viewbtn,.acc-btn,.type-chip,.tb-quick button,.set-subnav button,.crawl-btn,.crawl-days,.crawl-date,.brief-copy,.modal-hl,.vc-save{border-radius:7px}
+  .seg button,.pm-vt,.wtab,
+  .pill,.tagm,.rz-chip,.pchip,.pm-fchip,.lv-chip,.pm-src,.pm-comp,.pm-chan,.pm-status,.wv-fchip,.wv-fmore,.wv-fgall,.ms-gall,
+  .u-lv,.u-cnt,.aic-chip,.st-badge,.nav-badge,.admin-flag,.vp-chip,.modal-title .badge,.filter-status .chip,.filter-status .clear,
+  .fold:not([open])>summary::after,.fold[open]>summary::after,.card.cfold>h3::after{border-radius:6px}
+  .modal,.cmodal-card{border-radius:12px}
+
+  /* 카드 제목은 한 단계 조용하게, 제목 앞 아이콘은 뺀다(버튼 안 아이콘은 그대로) */
+  .card{padding:18px 20px}
+  .card h3{font-size:14px;font-weight:600}
+  h2>.emi,h3>.emi,.rep-subh>.emi,.cmodal-title>.emi,.rep-note-text .emi,.set-subnav button>.emi{display:none}
+
+  /* 이번 주 인사이트 */
+  .be-badge,html[data-theme="dark"] .be-badge{display:none}
+  .brief-head{font-size:18px;font-weight:600;line-height:1.45}
+  .brief-pager,html[data-theme="dark"] .brief-pager{background:none;border:1px solid var(--line);border-radius:6px}
+
+  /* 표 안의 건수는 색 바탕 배지 대신 색 글자 */
+  td .pill,td .pill.pos,td .pill.neg,td .pill.neu{background:none;padding:0;min-width:0;font-size:inherit}
+  td .pill.neu{color:var(--ink3)}
+  td.num,th.num,.iv td,.hero-v,.kpi .val{font-variant-numeric:tabular-nums}
+
+  /* 리포트: 아이디어 상자는 주황 대신 옅은 바탕. 주황 채움 버튼은 '전사 메일' 하나만 */
+  .rep-note-text .rep-idea{background:var(--card2)}
+  #rpPdf.viewbtn,.rep-detail-row .viewbtn{background:var(--card);color:var(--ink2);border:1px solid var(--line2)}
+  #rpPdf.viewbtn:hover,.rep-detail-row .viewbtn:hover{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber-ink)}
+  .rt-bar{height:10px;border-radius:3px}
+  .rt-bar i,.mention-row .mbar,.mention-row .mbar>i,.minibar,.minibar>i{border-radius:3px}
+
+  .iv-wrap,.fbar,.rk{border-radius:8px}
+  /* 카드 안의 숫자 상자는 상자를 또 그리지 않고 칸막이 선으로 나눈다
+     (칸 오른쪽·아래에 1px 선을 그리고, 묶음 바깥으로 나간 선은 잘라낸다 — 줄이 바뀌어도 선이 어긋나지 않음) */
+  .dcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+  .hero-grid,.card .rep-kpis,.card .rep-grid:has(>.rk),.card div:has(>.dcard){gap:1px!important;overflow:hidden;margin-left:-18px!important;margin-right:-18px!important}
+  .hero-card,.card .rep-kpis>.rk,.card .rep-grid>.rk,.card .dcard{background:none;border:none;border-radius:0;padding:6px 18px;box-shadow:1px 0 0 var(--line),0 1px 0 var(--line)}
+
+  /* 검증 화면: 실행 버튼은 세로로 쌓지 않고 고르는 칸(표시·범위·기간·검색) 맨 뒤에 가로 한 줄로.
+     자리가 남으면 검색 칸 옆에, 좁으면 아래 줄로 내려간다. 주황은 진행 막대 하나만 — 숫자는 먹색, 중립은 회색 */
+  .vf-ctrls>.vf-acts{flex:1 1 auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+  .vf-acts>#compactToggleBtn{margin-left:auto}
+  .vf-prog-head .t{font-weight:600}
+  .vf-prog-head .t span,.vf-prog-head .pct b{color:var(--ink)}
+  .vf-track{height:6px;border:none;border-radius:3px;background:var(--line)}
+  .vf-track i{background:var(--amber);border-radius:3px}
+  .vf-bd-neu b{color:var(--ink2)}
+
+  /* 좁은 화면(왼쪽 메뉴가 없는 화면)의 위쪽 메뉴 — 상자·검은 알약 대신 글자와 선
+     ① 머리말은 로고 한 줄 ② 일터(모니터링·데이터·설정)는 밑줄 탭 ③ 화면 고르기는 칩 ④ 관리 버튼은 그 아래 줄 */
+  .wrap:not(.has-sidebar) header{background:none;border:none;border-radius:0;box-shadow:none;padding:2px 0 0;margin-bottom:8px;gap:6px 16px}
+  .wrap:not(.has-sidebar) header .brand{flex:1;min-width:0;flex-wrap:wrap;gap:6px 12px}
+  .wrap:not(.has-sidebar) .brand-logo,html[data-theme="dark"] .wrap:not(.has-sidebar) .brand-logo{height:17px;width:auto;margin:0}
+  .wrap:not(.has-sidebar) .brand-div{height:13px}
+  .wrap:not(.has-sidebar) header h1{font-size:14px;font-weight:600;letter-spacing:-.01em;color:var(--ink2)}
+  .wrap:not(.has-sidebar) header .sub,.wrap:not(.has-sidebar) .file-meta{display:none}
+  @media(max-width:520px){ .wrap:not(.has-sidebar) .brand-div,.wrap:not(.has-sidebar) .brand-div+div{display:none} }
+
+  .appsw{width:auto;flex-wrap:nowrap;align-items:stretch;gap:2px;margin:0 0 12px;padding:0;background:none;border:none;border-radius:0;box-shadow:inset 0 -1px 0 var(--line)}
+  .appsw-btn{flex:none;padding:10px 12px;border-radius:0;border-bottom:2px solid transparent;font-size:14px;color:var(--ink3);white-space:nowrap}
+  .appsw-btn:hover{color:var(--ink)}
+  .appsw-btn.on,html[data-theme="dark"] .appsw-btn.on{background:none;color:var(--ink);font-weight:600;box-shadow:none;border-bottom-color:var(--amber)}
+  #appSwitcher .theme-switch{align-self:center;background:none;border:none;border-radius:0;padding:0 2px;gap:8px;font-weight:500;color:var(--ink3)}
+  #appSwitcher .theme-switch:hover{color:var(--ink)}
+  html:not([data-theme="dark"]) .theme-switch .ts-knob{background:var(--card)}
+
+  .nav{flex-direction:column;align-items:stretch;gap:0;margin:0 0 16px;border-bottom:none}
+  #nav,#raynoNav{flex-wrap:nowrap;overflow:visible}
+  .nav-tabs{display:flex;flex-wrap:wrap;gap:4px}
+  .nav-btn{flex:none;padding:7px 11px;border-radius:7px;border-bottom:none;margin-bottom:0;font-size:13px;white-space:nowrap}
+  .nav-btn:hover{background:var(--bg2);color:var(--ink)}
+  .nav-btn.on{background:var(--amber-bg);color:var(--amber-ink);font-weight:600}
+  .nav-badge,.nav-badge.zero{min-width:0;height:auto;padding:0;border-radius:0;background:none;color:var(--ink3);font-size:12px;font-weight:600}
+  .nav-badge.zero{display:none}
+  .nav-btn.on .nav-badge{color:var(--amber-ink)}
+  @media(max-width:640px){
+    .nav-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    .nav-tabs::-webkit-scrollbar,.appsw::-webkit-scrollbar{display:none}
+    .appsw{scrollbar-width:none}
+    .appsw-btn{padding:10px 9px}
+    /* 휴대폰: 검증 화면의 고르는 칸이 카드 밖으로 밀려나거나 글자가 세로로 꺾이지 않게 */
+    .vf-ctrls .seg{flex-wrap:wrap}
+    .vf-ctrls .seg button{white-space:nowrap}
+    .vf-ctrls .ctl-group:has(>.vf-date){grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);width:100%}
+    .vf-ctrls .ctl-group:has(>.vf-date)>.vf-date{min-width:0;width:100%}
+    .vf-ctrls .ctl-group:has(>.vf-date)>.acc-btn{grid-column:1/-1;justify-self:start}
+  }
+  @media(max-width:400px){
+    .appsw-btn{padding:10px 8px;font-size:13.5px}
+    #appSwitcher .theme-switch{gap:6px}
+  }
+  /* 관리 줄: 윗줄은 상태 글자(누적·검증, 관리자 모드), 아랫줄은 버튼 */
+  .nav>.nav-tools{margin:12px 0 0;gap:8px}
+  .nav>.nav-tools>*{order:2}
+  .nav>.nav-tools>.acc-stat,.nav>.nav-tools>.admin-flag{order:0}
+  .nav>.nav-tools::after{content:"";order:1;flex:1 0 100%;height:0;margin-bottom:-8px}
+  .acc-stat .ok{color:var(--ink)}
+  .admin-flag{padding:0;border:none;border-radius:0;background:none;color:var(--ink3);font-size:12px;font-weight:600}
+  /* ── CRAFT-END ── */
   /* ═══════════════════════════ /SKIN-2026-12 ═══════════════════════════ */
 </style>
 </head>
@@ -1943,15 +2094,17 @@
     </button>
   </div>
   <div class="nav" id="nav">
+    <div class="nav-tabs">
     <button class="nav-btn on" data-view="dash"><span data-txt="tabDash">대시보드</span></button>
     <button class="nav-btn" data-view="report"><span data-txt="tabReport">리포트</span></button>
     <button class="nav-btn" data-view="promo"><span data-txt="tabPromo">경쟁사 프로모션</span> <span class="nav-badge" id="promoBadge" style="display:none">0</span></button>
     <button class="nav-btn admin-only" data-view="verify"><span data-txt="tabVerify">데이터 검증</span> <span class="nav-badge" id="verifyBadge">0</span></button>
     <button class="nav-btn admin-only" id="navCrawlBtn" type="button" title="자동 수집(크롤링) 열기"><span>자동 수집</span></button>
+    </div>
     <div class="nav-tools">
       <span class="acc-stat" id="accStat"></span>
       <span class="admin-flag" id="adminFlag">🔓 관리자 모드</span>
-      <button class="acc-btn admin-only" id="userBtn">👥 사용자 승인</button>
+      <button class="acc-btn admin-only" id="userBtn">사용자 승인</button>
       <button class="acc-btn admin-only" id="addBtn">＋ 엑셀 추가</button>
       <button class="acc-btn admin-only" id="exportBtn">⬇ 내보내기(.xlsx)</button>
       <button class="acc-btn danger admin-only" id="clearBtn">전체 삭제</button>
@@ -2127,13 +2280,6 @@
           </div>
         </div>
         <div class="ctl-group">
-          <button class="acc-btn admin-only" id="autoVerifyBtn">🤖 자동 검증 실행</button>
-          <button class="acc-btn admin-only" id="learnVizBtn">🧠 학습 현황</button>
-          <button class="acc-btn admin-only" id="confirmAllAutoBtn" style="display:none">✅ 자동(검토) 모두 검증 완료</button>
- <button class="acc-btn admin-only" id="confirmHighConfBtn" style="display:none">⚡ 신뢰도 90% 이상만 승인</button>
- <button class="acc-btn" id="compactToggleBtn" title="제목과 감성 버튼만 보이는 압축 목록">≡ 압축 보기</button>
-        </div>
-        <div class="ctl-group">
           <span class="ctl-label">범위</span>
           <div class="seg" id="vfScopeSeg">
             <button data-vfscope="all" class="on">전체</button>
@@ -2151,6 +2297,14 @@
         <div class="ctl-group" style="flex:1;min-width:220px">
           <span class="ctl-label">검색 (제목·본문·카페)</span>
           <input class="vf-search" id="vfSearch" placeholder="검색어 입력…">
+        </div>
+        <!-- 실행 버튼은 고르는 칸(표시·범위·기간·검색) 아래에 한 줄로 (2026-12-08) -->
+        <div class="ctl-group vf-acts">
+          <button class="acc-btn admin-only" id="autoVerifyBtn">🤖 자동 검증 실행</button>
+          <button class="acc-btn admin-only" id="learnVizBtn">🧠 학습 현황</button>
+          <button class="acc-btn admin-only" id="confirmAllAutoBtn" style="display:none">✅ 자동(검토) 모두 검증 완료</button>
+          <button class="acc-btn admin-only" id="confirmHighConfBtn" style="display:none">⚡ 신뢰도 90% 이상만 승인</button>
+          <button class="acc-btn" id="compactToggleBtn" title="제목과 감성 버튼만 보이는 압축 목록">≡ 압축 보기</button>
         </div>
       </div>
     </div>
@@ -2175,6 +2329,7 @@
       </div>
     </div>
     <div class="nav" id="raynoNav">
+      <div class="nav-tabs">
       <button class="nav-btn on" data-rview="dash"><span data-txt="tabRDash">대시보드</span></button>
       <button class="nav-btn" data-rview="revenue"><span data-txt="tabRevenue">매출 현황</span></button>
       <button class="nav-btn" data-rview="share"><span>점유율 분석</span></button>
@@ -2185,6 +2340,7 @@
       <button class="nav-btn" data-rview="dealer"><span data-txt="tabDealer">대리점 현황</span></button>
       <button class="nav-btn" data-rview="search"><span data-txt="tabSearch">브랜드 검색량</span></button>
       <button class="nav-btn" data-rview="warrReport"><span data-txt="tabWarrReport">보증서 리포트</span></button>
+      </div>
       <div class="nav-tools">
         <span class="admin-flag" id="raynoAdminFlag" style="display:none">🔓 관리자 모드</span>
         <button class="acc-btn" id="warrAddBtn">＋ 보증서 엑셀</button><span class="upl-date" id="warrUplDate"></span>
@@ -2329,7 +2485,7 @@
 
 <div id="userModal" class="cmodal" style="display:none">
   <div class="cmodal-card">
-    <div class="cmodal-head"><span class="cmodal-title">👥 사용자 승인 관리</span><button id="userModalClose" class="cmodal-x" type="button" aria-label="닫기">✕</button></div>
+    <div class="cmodal-head"><span class="cmodal-title">사용자 승인 관리</span><button id="userModalClose" class="cmodal-x" type="button" aria-label="닫기">✕</button></div>
     <div id="userModalBody"></div>
   </div>
 </div>
@@ -2346,20 +2502,20 @@
 Chart.defaults.font.family = '"Pretendard Variable",Pretendard,sans-serif';
 // 테마별 차트 색상 (라이트 기본 / 다크)
 function _ck(){ return document.documentElement.getAttribute('data-theme')==='dark'
-  ? {text:'#f4f6f8', grid:'#2a2f38', donut:'#1a1e24'}
-  : {text:'#56616f', grid:'#e3e7ee', donut:'#ffffff'}; }
+  ? {text:'#f4f6f8', sub:'#8b93a1', grid:'#2a2f38', donut:'#1a1e24', bar:'#4b5360'}
+  : {text:'#56544d', sub:'#8c897f', grid:'#e4e1d8', donut:'#f9f8f4', bar:'#b9b5a8'}; }   // sub=보조 글자, bar=강조하지 않는 막대(--bar 와 같은 값)   // 밝은 화면: 카드 종이색(--card)·선(--line)과 맞춤
 Chart.defaults.color = _ck().text;
 Chart.defaults.font.size = 12;
 try{ // 차트 공통 테마(격자·툴팁·둥근 막대·범례) — 버전별 구조 차이 안전 가드
-  Chart.defaults.font.weight = 600;
+  Chart.defaults.font.weight = 500;
   Chart.defaults.animation = false;          // 탭 전환 시 차트 즉시 렌더(버퍼링 체감 제거)
   Chart.defaults.animations = false;         // 일부 버전: 속성 단위 전환도 끔
   if(Chart.defaults.transitions && Chart.defaults.transitions.active){ Chart.defaults.transitions.active.animation = {duration:0}; }
   if(Chart.defaults.scale&&Chart.defaults.scale.grid){ Chart.defaults.scale.grid.color=_ck().grid; Chart.defaults.scale.grid.drawTicks=false; }
   if(Chart.defaults.scale&&Chart.defaults.scale.border){ Chart.defaults.scale.border.display=false; }
-  if(Chart.defaults.elements){ if(Chart.defaults.elements.bar) Chart.defaults.elements.bar.borderRadius=6; if(Chart.defaults.elements.point){ Chart.defaults.elements.point.radius=2; Chart.defaults.elements.point.hoverRadius=4; } if(Chart.defaults.elements.line) Chart.defaults.elements.line.tension=0.32; }
+  if(Chart.defaults.elements){ if(Chart.defaults.elements.bar) Chart.defaults.elements.bar.borderRadius=3; if(Chart.defaults.elements.point){ Chart.defaults.elements.point.radius=2; Chart.defaults.elements.point.hoverRadius=4; } if(Chart.defaults.elements.line) Chart.defaults.elements.line.tension=0.32; }
   if(Chart.defaults.plugins){
-    if(Chart.defaults.plugins.legend){ Chart.defaults.plugins.legend.labels=Object.assign({},Chart.defaults.plugins.legend.labels,{boxWidth:10,boxHeight:10,usePointStyle:true,padding:14}); }
+    if(Chart.defaults.plugins.legend){ Chart.defaults.plugins.legend.labels=Object.assign({},Chart.defaults.plugins.legend.labels,{boxWidth:8,boxHeight:8,usePointStyle:true,padding:14}); }
     if(Chart.defaults.plugins.tooltip){ Object.assign(Chart.defaults.plugins.tooltip,{backgroundColor:'rgba(20,22,26,.92)',padding:10,cornerRadius:8,titleColor:'#fff',bodyColor:'#e8e8ed',boxPadding:5,usePointStyle:true,displayColors:true}); }
   }
 }catch(e){ console.warn('chart theme skip', e); }
@@ -2422,7 +2578,7 @@ const CONFIG = {
 
 const COLORS = {
   /* 2026-12 디자인 개편: 색은 뜻이 있을 때만. 긍정=초록, 부정=빨강, 중립=회색, 강조=레이노 오렌지, 나머지=회색 */
-  pos:'#1f9e63', neg:'#e0382b', neu:'#9ca4b1', amber:'#f4911c', slate:'#8b93a1',
+  pos:'#1f9e63', neg:'#e0382b', neu:'#a8a59b', amber:'#f4911c', slate:'#9a978d',
   type:['#f4911c']
 };
 // 내부 별칭 (코드 호환용 — 수정할 필요 없음)
@@ -3605,7 +3761,7 @@ const pctDonutPlugin = {
     const data=chart.data.datasets[0].data, tot=data.reduce((a,b)=>a+(+b||0),0);
     if(!tot) return;
     ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.font='800 13px "Pretendard Variable",Pretendard,sans-serif'; ctx.fillStyle='#fff';
+    ctx.font='700 13px "Pretendard Variable",Pretendard,sans-serif'; ctx.fillStyle='#fff';
     meta.data.forEach((arc,i)=>{
       const v=+data[i]||0; if(!v) return;
       const p=Math.round(v/tot*100); if(p<6) return;
@@ -3621,7 +3777,7 @@ const sentCenterPlugin = {
     const data=chart.data.datasets[0].data, tot=data.reduce((a,b)=>a+(+b||0),0); if(!tot) return;
     const cx=(chartArea.left+chartArea.right)/2, cy=(chartArea.top+chartArea.bottom)/2;
     ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillStyle=_ck().text; ctx.font='800 26px "Pretendard Variable",Pretendard,sans-serif';
+    ctx.fillStyle=_ck().text; ctx.font='700 26px "Pretendard Variable",Pretendard,sans-serif';
     ctx.fillText(tot.toLocaleString(), cx, cy-7);
     ctx.fillStyle=(_ck().sub||'#86868b'); ctx.font='600 11px "Pretendard Variable",Pretendard,sans-serif';
     ctx.fillText('총 언급량', cx, cy+13);
@@ -3641,7 +3797,15 @@ const pctBarPlugin = {
   }
 };
 
-function makeChart(id,cfg){ if(charts[id])charts[id].destroy(); cfg=cfg||{}; cfg.options=cfg.options||{}; if(cfg.options.animation===undefined) cfg.options.animation=false; if(cfg.options.responsiveAnimationDuration===undefined) cfg.options.responsiveAnimationDuration=0; charts[id]=new Chart(document.getElementById(id),cfg); }
+// 차트 모양 공통 다듬기(2026-12-08): 막대 모서리는 살짝만, 선은 가늘게, 도넛은 얇게. 값·눈금은 건드리지 않는다.
+function _chartPolish(cfg){ try{
+  ((cfg.data&&cfg.data.datasets)||[]).forEach(d=>{ const t=d.type||cfg.type;
+    if(t==='bar'){ if(typeof d.borderRadius==='number'&&d.borderRadius>3) d.borderRadius=3; }
+    else if(typeof d.borderWidth==='number'&&d.borderWidth>2) d.borderWidth=2;
+  });
+  if(cfg.type==='doughnut'){ const c=parseFloat(cfg.options.cutout); if(!(c>=70)) cfg.options.cutout='72%'; }
+}catch(_){} }
+function makeChart(id,cfg){ if(charts[id])charts[id].destroy(); cfg=cfg||{}; cfg.options=cfg.options||{}; _chartPolish(cfg); if(cfg.options.animation===undefined) cfg.options.animation=false; if(cfg.options.responsiveAnimationDuration===undefined) cfg.options.responsiveAnimationDuration=0; charts[id]=new Chart(document.getElementById(id),cfg); }
 
 function renderSentiment(rows){
   const s=rows.map(sentOf);
@@ -3656,7 +3820,7 @@ function renderSentiment(rows){
   makeChart('cSent',{
     type:'doughnut',
     data:{labels:dlabels,datasets:[{data,backgroundColor:bg,borderColor:_ck().donut,borderWidth:3,offset:off}]},
-    plugins:[pctDonutPlugin, sentCenterPlugin],
+    plugins:[sentCenterPlugin],
     options:{responsive:true,maintainAspectRatio:false,cutout:'62%',onClick:(e,el)=>{
         if(el.length){ const lab=labels[el[0].index];
           state.sentFilter=(state.sentFilter===lab)?null:lab; render(); }
@@ -3685,7 +3849,7 @@ function renderType(rows){
   makeChart('cType',{
     type:'bar',
     data:{labels,datasets:[{data:ent.map(e=>e[1]),
-      backgroundColor:ent.map((_,i)=>COLORS.type[i%COLORS.type.length]),hoverBackgroundColor:'#d97706',borderRadius:6,maxBarThickness:34}]},
+      backgroundColor:ent.map((_,i)=>i?_ck().bar:COLORS.amber),hoverBackgroundColor:ent.map((_,i)=>i?_ck().sub:'#d97706'),borderRadius:3,maxBarThickness:30}]},
     plugins:[pctBarPlugin],
     options:{onClick:(e,el)=>{
         if(!el.length)return;
@@ -3712,11 +3876,11 @@ function renderTrend(rows){
   makeChart('cTrend',{
     type:'line',
     data:{labels,datasets:[
-      {label:'게시글',data:labels.map(d=>byDate[d].post),borderColor:COLORS.amber,backgroundColor:'rgba(244,145,28,.10)',fill:true,tension:.3,pointRadius:0,pointHoverRadius:4,borderWidth:2},
-      {label:'댓글',data:labels.map(d=>byDate[d].cmt),borderColor:COLORS.slate,backgroundColor:'rgba(139,147,161,.08)',fill:true,tension:.3,pointRadius:0,pointHoverRadius:4,borderWidth:2},
+      {label:'게시글',data:labels.map(d=>byDate[d].post),borderColor:COLORS.amber,backgroundColor:'rgba(244,145,28,.10)',fill:true,tension:.3,pointRadius:0,pointHoverRadius:4,borderWidth:1.75},
+      {label:'댓글',data:labels.map(d=>byDate[d].cmt),borderColor:COLORS.slate,backgroundColor:'rgba(139,147,161,.08)',fill:false,tension:.3,pointRadius:0,pointHoverRadius:4,borderWidth:1.75},
     ]},
     options:{plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyle:'circle',padding:14}}},
-      scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:8}},y:{grid:{color:_ck().grid},ticks:{precision:0}}}}
+      scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:8,callback(v){ const s=String(this.getLabelForValue(v)||''), m=s.match(/^\d{4}-(\d\d)-(\d\d)$/); return m?(+m[1])+'/'+(+m[2]):s; }}},y:{grid:{color:_ck().grid},ticks:{precision:0}}}}
   });
 }
 
@@ -3744,7 +3908,7 @@ function renderComp(rows){
   const labels=ent.map(e=>e[0]);
   makeChart('cComp',{
     type:'bar',
-    data:{labels,datasets:[{data:ent.map(e=>e[1]),backgroundColor:'#b4bbc7',hoverBackgroundColor:'#8b93a1',borderRadius:6,maxBarThickness:22}]},
+    data:{labels,datasets:[{data:ent.map(e=>e[1]),backgroundColor:_ck().bar,hoverBackgroundColor:_ck().sub,borderRadius:3,maxBarThickness:18}]},
     options:{indexAxis:'y',onClick:(e,el)=>{
         if(!el.length)return;
         const b=labels[el[0].index];
@@ -4930,7 +5094,7 @@ function openMailModal(){
     <label style="font-size:12px;color:var(--ink2);font-weight:700">제목</label>
     <input id="mailSubject" class="lock-in" style="width:100%;margin:4px 0 12px" value="${escapeHtml(m.subject)}">
     <label style="font-size:12px;color:var(--ink2);font-weight:700">본문 <span style="color:var(--ink3);font-weight:500">· 자유롭게 수정 가능</span></label>
-    <textarea id="mailBody" style="width:100%;height:300px;margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:13px;line-height:1.6;font-family:inherit;resize:vertical">${escapeHtml(m.body)}</textarea>
+    <textarea id="mailBody" style="width:100%;height:300px;margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:13px;line-height:1.6;font-family:inherit;resize:vertical">${escapeHtml(m.body)}</textarea>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap">
       <button class="viewbtn" id="mailCopy" type="button">📋 복사</button>
       <button class="viewbtn" id="mailPdf" type="button">📄 PDF로 저장</button>
@@ -6812,7 +6976,7 @@ function _sparkbar(vals, color, opts){
     return `<div class="sb-bar spark-pt" data-l="${escapeHtml(lab)}" data-v="${escapeHtml(fmt(v))}" data-m="${mom==null?'':mom.toFixed(1)}" data-mo="${escapeHtml(mos[i]||'')}" style="height:${hp.toFixed(0)}%;background:var(--amber);opacity:${last?1:.38}"></div>`; }).join('');
   return `<div class="sbar">${bars}</div>`;
 }
-function _dcard(t,v,sub,color,spark){ return `<div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px"><div style="font-size:12.5px;color:var(--ink2);font-weight:500;margin-bottom:7px">${t}</div><div style="font-size:24px;font-weight:700;letter-spacing:-.02em;color:var(--ink)">${v}</div>${spark||''}<div style="font-size:11px;color:var(--ink2);margin-top:4px">${sub}</div></div>`; }
+function _dcard(t,v,sub,color,spark){ return `<div class="dcard"><div style="font-size:12.5px;color:var(--ink2);font-weight:500;margin-bottom:7px">${t}</div><div style="font-size:24px;font-weight:700;letter-spacing:-.02em;color:var(--ink)">${v}</div>${spark||''}<div style="font-size:11px;color:var(--ink2);margin-top:4px">${sub}</div></div>`; }
 function _dbar(p){const w=Math.max(0,Math.min(100,p||0));return `<span class="dbar" style="width:${w.toFixed(0)}%"></span>`;}
 function _miniTable(lc, vc, entries, total){
   const thl='style="text-align:left;padding:9px 11px;font-size:11px;font-weight:600;background:var(--card2);color:var(--ink2);white-space:nowrap"';
@@ -7385,10 +7549,10 @@ function _dealerDetailHtml(d){
   return `<div style="font-size:13px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;flex-wrap:wrap"><div style="font-size:12px;color:var(--ink3);font-weight:700">지부 → 대리점 판매 · 연도</div>${_dSeg}</div>
     <div style="display:flex;gap:12px;margin-bottom:8px">
-      <div style="flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px 14px"><div style="color:var(--ink3);font-size:11.5px">${_dSelY} 매출(지부→대리점)</div><div style="font-size:19px;font-weight:700;color:var(--amber-ink)">${_dYr.a?kw(_dYr.a):'·'}</div></div>
-      <div style="flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px 14px"><div style="color:var(--ink3);font-size:11.5px">${_dSelY} 롤(지부→대리점)</div><div style="font-size:19px;font-weight:700">${_dYr.q?won(_dYr.q)+' 롤':'·'}</div></div>
+      <div style="flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:12px 14px"><div style="color:var(--ink3);font-size:11.5px">${_dSelY} 매출(지부→대리점)</div><div style="font-size:19px;font-weight:700;color:var(--amber-ink)">${_dYr.a?kw(_dYr.a):'·'}</div></div>
+      <div style="flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:12px 14px"><div style="color:var(--ink3);font-size:11.5px">${_dSelY} 롤(지부→대리점)</div><div style="font-size:19px;font-weight:700">${_dYr.q?won(_dYr.q)+' 롤':'·'}</div></div>
     </div>
-    ${(()=>{ const mon=_dYr.mon||{}; const ms=Object.keys(mon).map(Number).sort((a,b)=>a-b); if(!ms.length) return `<div style="margin:2px 0 12px;padding:14px;text-align:center;color:var(--ink3);font-size:12.5px;background:var(--bg2);border:1px solid var(--line);border-radius:10px">${_dSelY}년 지부 → 대리점 판매 기록이 없어요.</div>`; const thl='text-align:left;padding:7px 10px;font-size:11px;font-weight:600;background:var(--card2);color:var(--ink2)'; const thr='text-align:right;padding:7px 10px;font-size:11px;font-weight:600;background:var(--card2);color:var(--ink2)'; const tdl='text-align:left;padding:6px 10px;font-size:12.5px;border-bottom:1px solid var(--line)'; const tdr='text-align:right;padding:6px 10px;font-size:12.5px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums'; const tq=ms.reduce((s,m)=>s+(mon[m].q||0),0), ta=ms.reduce((s,m)=>s+(mon[m].a||0),0); return `<div style="margin:2px 0 12px"><div style="font-size:12px;color:var(--ink3);margin-bottom:6px;font-weight:700">${_dSelY}년 월별 지부 → 대리점 판매</div><div class="iv-wrap"><table class="dtbl" style="width:100%;border-collapse:collapse"><tr><th style="${thl}">월</th><th style="${thr}">롤</th><th style="${thr}">매출</th></tr>${ms.map(m=>`<tr><td style="${tdl}">${m}월</td><td style="${tdr}">${won(mon[m].q||0)}</td><td style="${tdr}">${won(mon[m].a||0)}원</td></tr>`).join('')}<tr><td style="${tdl};font-weight:700;background:rgba(244,145,28,.08)">합계</td><td style="${tdr};font-weight:700;background:rgba(244,145,28,.08)">${won(tq)}</td><td style="${tdr};font-weight:700;background:rgba(244,145,28,.08)">${won(ta)}원</td></tr></table></div></div>`; })()}
+    ${(()=>{ const mon=_dYr.mon||{}; const ms=Object.keys(mon).map(Number).sort((a,b)=>a-b); if(!ms.length) return `<div style="margin:2px 0 12px;padding:14px;text-align:center;color:var(--ink3);font-size:12.5px;background:var(--bg2);border:1px solid var(--line);border-radius:8px">${_dSelY}년 지부 → 대리점 판매 기록이 없어요.</div>`; const thl='text-align:left;padding:7px 10px;font-size:11px;font-weight:600;background:var(--card2);color:var(--ink2)'; const thr='text-align:right;padding:7px 10px;font-size:11px;font-weight:600;background:var(--card2);color:var(--ink2)'; const tdl='text-align:left;padding:6px 10px;font-size:12.5px;border-bottom:1px solid var(--line)'; const tdr='text-align:right;padding:6px 10px;font-size:12.5px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums'; const tq=ms.reduce((s,m)=>s+(mon[m].q||0),0), ta=ms.reduce((s,m)=>s+(mon[m].a||0),0); return `<div style="margin:2px 0 12px"><div style="font-size:12px;color:var(--ink3);margin-bottom:6px;font-weight:700">${_dSelY}년 월별 지부 → 대리점 판매</div><div class="iv-wrap"><table class="dtbl" style="width:100%;border-collapse:collapse"><tr><th style="${thl}">월</th><th style="${thr}">롤</th><th style="${thr}">매출</th></tr>${ms.map(m=>`<tr><td style="${tdl}">${m}월</td><td style="${tdr}">${won(mon[m].q||0)}</td><td style="${tdr}">${won(mon[m].a||0)}원</td></tr>`).join('')}<tr><td style="${tdl};font-weight:700;background:rgba(244,145,28,.08)">합계</td><td style="${tdr};font-weight:700;background:rgba(244,145,28,.08)">${won(tq)}</td><td style="${tdr};font-weight:700;background:rgba(244,145,28,.08)">${won(ta)}원</td></tr></table></div></div>`; })()}
     ${row('코드', escapeHtml(d.code||'-'))}
     ${d.store?row('매장명', escapeHtml(d.store)):''}
     ${row('담당 지부', escapeHtml(d.jibu||'-'))}
@@ -7760,7 +7924,7 @@ function runDataCheck(){
   const R=(l,v,c)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line)"><span style="color:var(--ink2)">${l}</span><span style="font-weight:700;${c?'color:'+c+';':''}">${v}</span></div>`;
   const ov=document.createElement('div'); ov.id='dataCheckOv';
   ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(6,8,11,.7);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:28px 16px';
-  ov.innerHTML=`<div style="background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:680px;width:100%;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.42)">
+  ov.innerHTML=`<div style="background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:680px;width:100%;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.42)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
       <div style="font-size:16px;font-weight:700">🔎 데이터 점검 <span style="font-size:12px;color:var(--ink3);font-weight:600">2026-01-01 ~ 2026-06-22</span></div>
       <button id="dcClose" style="border:1px solid var(--line);background:var(--bg2);border-radius:8px;padding:5px 11px;cursor:pointer;color:var(--ink);font-weight:700">닫기 ✕</button>
@@ -8485,7 +8649,7 @@ function _yoyHtml(){
   const ml=months.length?(months[0]+'~'+months[months.length-1]+'월'):'';
   let rows='';
   months.forEach(m=>{ const c=_salesTotalOver(SALES,[m]), p=_salesTotalOver(SALES.prev,[m]), pp=_yoyPct(c,p); const d=pp==null?'':(pp>=0?'▲':'▼'), cl=pp==null?'#888':(pp>=0?'#16a34a':'#dc2626'); rows+=`<tr><td style="padding:3px 6px">${m}월</td><td style="padding:3px 6px;text-align:right">${eok(c)}억</td><td style="padding:3px 6px;text-align:right;color:#888">${eok(p)}억</td><td style="padding:3px 6px;text-align:right;color:${cl};font-weight:700">${pp==null?'-':d+Math.abs(pp).toFixed(1)+'%'}</td></tr>`; });
-  return `<div style="margin-bottom:14px;padding:14px 16px;border:1px solid var(--amber);border-radius:12px;background:var(--card,#fff)">
+  return `<div style="margin-bottom:14px;padding:14px 16px;border:1px solid var(--amber);border-radius:8px;background:var(--card,#fff)">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
       <div><div style="font-weight:700;font-size:15px">전년 동기 대비 (YoY)</div><div style="color:var(--ink2);font-size:12px;margin-top:2px">${ml} 누계 기준</div></div>
       <div style="text-align:right"><div style="font-size:24px;font-weight:700;color:${col};line-height:1.1">${dir} ${pctTxt}</div><div style="color:var(--ink2);font-size:12px;margin-top:2px">올해 ${eok(cur)}억 · 전년 ${eok(prev)}억</div></div>
@@ -8640,7 +8804,7 @@ function _showRegionPop(path, e, hover){
   const warrMode=path.getAttribute('data-warr')==='1', num=+path.getAttribute('data-num')||0;
   const inst=roll*cap;
   let pop=document.getElementById('regionPop');
-  if(!pop){ pop=document.createElement('div'); pop.id='regionPop'; pop.style.cssText='position:fixed;z-index:99999;background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow-pop);padding:13px 15px;font-size:12.5px;max-width:290px;line-height:1.65'; (document.body||document.documentElement).appendChild(pop);
+  if(!pop){ pop=document.createElement('div'); pop.id='regionPop'; pop.style.cssText='position:fixed;z-index:99999;background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:8px;box-shadow:var(--shadow-pop);padding:13px 15px;font-size:12.5px;max-width:290px;line-height:1.65'; (document.body||document.documentElement).appendChild(pop);
     document.addEventListener('click', ev=>{ if(!pop||pop.style.display==='none') return; if(pop.contains(ev.target)) return; if(ev.target.closest && (ev.target.closest('[data-region]')||ev.target.closest('.shc'))) return; pop.style.display='none'; }, true); }
   pop.innerHTML = warrMode
     ? (`<div style="font-weight:700;font-size:14px;margin-bottom:7px"><span style="color:var(--amber-ink)">${escapeHtml(k)}</span> ${car>0?`점유율 <span style="color:var(--amber-ink)">${share}%</span>`:`보증서 <span style="color:var(--amber-ink)">${num.toLocaleString()}건</span>`}</div>`
@@ -8873,7 +9037,7 @@ function renderRevenue(){
   s7+=`</table>`;
 
   const rep=salesReportText();
-  let s8=`<button id="salesRepCopy" class="acc-btn" style="margin-bottom:8px">📋 리포트 복사</button><pre id="salesRepText" style="white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-family:inherit;font-size:13px;color:var(--ink);margin:0">${rep.replace(/</g,'&lt;')}</pre>`;
+  let s8=`<button id="salesRepCopy" class="acc-btn" style="margin-bottom:8px">📋 리포트 복사</button><pre id="salesRepText" style="white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-family:inherit;font-size:13px;color:var(--ink);margin:0">${rep.replace(/</g,'&lt;')}</pre>`;
 
   box.innerHTML=`<div style="font-size:12px;color:var(--ink2);margin-bottom:10px">최종 업데이트: ${new Date(SALES.updatedAt).toLocaleString('ko-KR')} · 기간 ${M.length?M[0]+'~'+M[M.length-1]+'월':'-'} · 품목 ${SALES.prodList.length}종</div>`
     /* 2026-08-20 '오늘 매출' 카드 제거.
@@ -8965,9 +9129,9 @@ function _periodSalesCard(){
   const P=(R.prevFrom&&R.prevTo)?_psSum(R.prevFrom,R.prevTo):null;
   const dlt=(c,p)=>{ if(!P) return ''; if(!(p>0)) return '<span style="color:var(--ink3);font-size:11px">신규</span>'; const d=(c-p)/p*100,up=d>=0; const _r=c/p; const _tx=(_r>=3)?`${_r>=10?Math.round(_r):_r.toFixed(1)}배`:`${Math.abs(d).toFixed(0)}%`;   // 3배 넘는 변화는 '%' 대신 '배'로 (▲14157% → ▲143배)
     return `<span style="color:${up?'#16a34a':'#dc2626'};font-size:11px;font-weight:700">${up?'▲':'▼'}${_tx}</span>`; };
-  const chip=(lab,v,col,pv)=>`<div style="flex:1;min-width:90px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:9px 12px"><div style="font-size:11px;color:var(--ink3);display:flex;justify-content:space-between;gap:4px">${lab}${P?dlt(v,pv):''}</div><div style="font-size:16px;font-weight:700;color:${col}">${won(v)}<span style="font-size:11px;font-weight:500;color:var(--ink3)"> 원</span></div></div>`;
+  const chip=(lab,v,col,pv)=>`<div style="flex:1;min-width:90px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:9px 12px"><div style="font-size:11px;color:var(--ink3);display:flex;justify-content:space-between;gap:4px">${lab}${P?dlt(v,pv):''}</div><div style="font-size:16px;font-weight:700;color:${col}">${won(v)}<span style="font-size:11px;font-weight:500;color:var(--ink3)"> 원</span></div></div>`;
   const cmp=P?`<div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--line);font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span>${escapeHtml(R.prevLabel||'직전')} <b>${won(P.total)}원</b></span>${dlt(cur.total,P.total)}<span style="color:var(--ink3)">${P.total>0?'('+(cur.total-P.total>=0?'+':'')+won(cur.total-P.total)+'원)':''}</span></div>`:'';
-  return `<div class="card" style="margin-bottom:13px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap"><span class="dot"></span><b style="font-size:14px">기간 매출</b><span style="font-size:12px;color:var(--ink3)">${escapeHtml(R.label)} · ${_ymdDash(R.from)}~${_ymdDash(R.to)}</span><span style="margin-left:auto;font-size:11px;color:var(--ink3)">전체구분(매출+시공+할인) 기준</span>${R.inProgress?`<div style="width:100%;margin-top:6px;font-size:11.5px;color:var(--neg)"><b>${escapeHtml(R.label)}는 아직 진행 중</b>입니다(오늘까지의 부분 실적). 지난 주 전체와 비교되므로 실제보다 적게 보입니다.</div>`:''}</div>${_psControls()}<div style="display:flex;gap:9px;flex-wrap:wrap"><div style="flex:1.3;min-width:130px;background:var(--amber-bg);border:1px solid var(--amber-line);border-radius:10px;padding:9px 14px;color:var(--ink)"><div style="font-size:11px;color:var(--amber-ink);display:flex;justify-content:space-between;gap:6px;align-items:center">전사${P&&P.total>0?`<span style="font-weight:700">${((cur.total-P.total)/P.total*100>=0?'▲':'▼')}${Math.abs((cur.total-P.total)/P.total*100).toFixed(0)}%</span>`:''}</div><div style="font-size:20px;font-weight:700">${won(cur.total)}<span style="font-size:11px;font-weight:500;opacity:.85"> 원</span></div></div>${chip('B2C',cur.b2c,'var(--ink)',P?P.b2c:0)}${chip('B2B',cur.b2b,'var(--ink)',P?P.b2b:0)}${chip('기타',cur.etc,'var(--ink)',P?P.etc:0)}</div>${cmp}</div>`;
+  return `<div class="card" style="margin-bottom:13px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap"><span class="dot"></span><b style="font-size:14px">기간 매출</b><span style="font-size:12px;color:var(--ink3)">${escapeHtml(R.label)} · ${_ymdDash(R.from)}~${_ymdDash(R.to)}</span><span style="margin-left:auto;font-size:11px;color:var(--ink3)">전체구분(매출+시공+할인) 기준</span>${R.inProgress?`<div style="width:100%;margin-top:6px;font-size:11.5px;color:var(--neg)"><b>${escapeHtml(R.label)}는 아직 진행 중</b>입니다(오늘까지의 부분 실적). 지난 주 전체와 비교되므로 실제보다 적게 보입니다.</div>`:''}</div>${_psControls()}<div style="display:flex;gap:9px;flex-wrap:wrap"><div style="flex:1.3;min-width:130px;background:var(--amber-bg);border:1px solid var(--amber-line);border-radius:8px;padding:9px 14px;color:var(--ink)"><div style="font-size:11px;color:var(--amber-ink);display:flex;justify-content:space-between;gap:6px;align-items:center">전사${P&&P.total>0?`<span style="font-weight:700">${((cur.total-P.total)/P.total*100>=0?'▲':'▼')}${Math.abs((cur.total-P.total)/P.total*100).toFixed(0)}%</span>`:''}</div><div style="font-size:20px;font-weight:700">${won(cur.total)}<span style="font-size:11px;font-weight:500;opacity:.85"> 원</span></div></div>${chip('B2C',cur.b2c,'var(--ink)',P?P.b2c:0)}${chip('B2B',cur.b2b,'var(--ink)',P?P.b2b:0)}${chip('기타',cur.etc,'var(--ink)',P?P.etc:0)}</div>${cmp}</div>`;
 }
 function _psControls(){
   /* 2026-08-20: 공통 필터 줄(_fbar)로 통일 */
@@ -9078,7 +9242,7 @@ function branchSalesCard(){
   const monSeg=`<div class="seg" id="bsMonSeg" style="flex-wrap:wrap;margin-top:8px"><button data-bm="0" class="${_bsMonths.length===0?'on':''}">전체월</button>${avM.map(m=>`<button data-bm="${m}" class="${_bsMonths.indexOf(m)>=0?'on':''}">${m}월</button>`).join('')}</div>`;
   let memV=0, normV=0; rows.forEach(r=>{ const v=val(r); if(_bsIsMember(r))memV+=v; else normV+=v; });
   const totV=memV+normV, pctM=totV?Math.round(memV/totV*100):0;
-  const kpi=(lab,v,sub,col)=>`<div style="background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:11px 13px"><div style="color:var(--ink3);font-size:11.5px">${lab}</div><div style="font-size:18px;font-weight:700;color:${col||'var(--ink)'}">${v}</div><div style="color:var(--ink3);font-size:11px">${sub||''}</div></div>`;
+  const kpi=(lab,v,sub,col)=>`<div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:11px 13px"><div style="color:var(--ink3);font-size:11.5px">${lab}</div><div style="font-size:18px;font-weight:700;color:${col||'var(--ink)'}">${v}</div><div style="color:var(--ink3);font-size:11px">${sub||''}</div></div>`;
   const kpis=[ kpi('총 '+unit, fmtV(totV), '전체'), kpi('멤버스', fmtV(memV), pctM+'% 비중','var(--amber)'), kpi('비멤버스', fmtV(normV), (100-pctM)+'% 비중'), kpi('멤버스 비중', pctM+'%', unit+' 기준') ].join('');
   const thl='style="background:var(--card2);color:var(--ink2);padding:8px 10px;font-size:12px;font-weight:600;text-align:left;white-space:nowrap"';
   const th='style="background:var(--card2);color:var(--ink2);padding:8px 10px;font-size:12px;font-weight:600;text-align:right;white-space:nowrap"';
@@ -9263,9 +9427,9 @@ function _bsJibuModalHtml(i){
   const td='style="text-align:right;padding:7px 10px;font-size:13px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums"';
   const tdt=td+';font-weight:700;background:var(--bg2)';
   let h=`<div style="display:flex;gap:12px;margin-bottom:10px;flex-wrap:wrap">
-    <div style="flex:1;min-width:120px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:11px 13px"><div style="color:var(--ink3);font-size:11.5px">총 롤 수량</div><div style="font-size:19px;font-weight:700">${won(totQ)} 롤</div></div>
-    <div style="flex:1;min-width:120px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:11px 13px"><div style="color:var(--ink3);font-size:11.5px">멤버스 비중</div><div style="font-size:19px;font-weight:700;color:var(--amber-ink)">${totQ?Math.round(totMem/totQ*100):0}%</div></div>
-    <div style="flex:1;min-width:120px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:11px 13px"><div style="color:var(--ink3);font-size:11.5px">총 매출</div><div style="font-size:19px;font-weight:700">${won(totA)}원</div></div>
+    <div style="flex:1;min-width:120px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:11px 13px"><div style="color:var(--ink3);font-size:11.5px">총 롤 수량</div><div style="font-size:19px;font-weight:700">${won(totQ)} 롤</div></div>
+    <div style="flex:1;min-width:120px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:11px 13px"><div style="color:var(--ink3);font-size:11.5px">멤버스 비중</div><div style="font-size:19px;font-weight:700;color:var(--amber-ink)">${totQ?Math.round(totMem/totQ*100):0}%</div></div>
+    <div style="flex:1;min-width:120px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:11px 13px"><div style="color:var(--ink3);font-size:11.5px">총 매출</div><div style="font-size:19px;font-weight:700">${won(totA)}원</div></div>
   </div>
   <div class="cap" style="margin-bottom:8px">어떤 롤을 얼마나 팔았는지 (롤 종류별·멤버스/비멤버스)</div>
   <div class="iv-wrap"><table class="dtbl" style="width:100%;border-collapse:collapse;min-width:460px"><tr><th ${thl}>롤(중분류)</th><th ${th}>멤버스</th><th ${th}>비멤버스</th><th ${th}>합계</th><th ${th}>금액</th></tr>`;
@@ -9297,8 +9461,8 @@ function _bsDealerModalHtml(i){
   const td='style="text-align:right;padding:7px 10px;font-size:13px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums"';
   const tdt=td+';font-weight:700;background:var(--bg2)';
   let h=`<div style="display:flex;gap:12px;margin-bottom:10px">
-    <div style="flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:11px 13px"><div style="color:var(--ink3);font-size:11.5px">총 롤 수량</div><div style="font-size:19px;font-weight:700;color:var(--amber-ink)">${won(totQ)} 롤</div></div>
-    <div style="flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:11px 13px"><div style="color:var(--ink3);font-size:11.5px">총 매출</div><div style="font-size:19px;font-weight:700">${won(totA)}원</div></div>
+    <div style="flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:11px 13px"><div style="color:var(--ink3);font-size:11.5px">총 롤 수량</div><div style="font-size:19px;font-weight:700;color:var(--amber-ink)">${won(totQ)} 롤</div></div>
+    <div style="flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:11px 13px"><div style="color:var(--ink3);font-size:11.5px">총 매출</div><div style="font-size:19px;font-weight:700">${won(totA)}원</div></div>
   </div>
   <div class="cap" style="margin-bottom:8px">${escapeHtml(d.jibu)} · ${d.member?'<b style="color:var(--amber-ink)">Members</b>':'일반'} · ${escapeHtml(d.store||'')}</div>
   <div class="iv-wrap"><table class="dtbl" style="width:100%;border-collapse:collapse;min-width:420px"><tr><th ${thl}>롤(중분류)</th><th ${thl}>롤 코드</th><th ${th}>수량</th><th ${th}>금액</th></tr>`;
@@ -9506,7 +9670,7 @@ function salesKPI(){
   const wT=_shK.w, crT=_natCarRegPick();   // 시장 점유율(보증서 기준: 신차 시공 ÷ 신차 등록)
   let rollQ=0; (SALES.prodList||[]).forEach(p=>{ if(_isExcl(p)||!_isRoll(p))return; rollQ+=_sPick(SALES.prodAll[p].mq); });
   const share= crT>0? (wT/crT*100).toFixed(2)+'%':'—';
-  const kpi=(t,v,s,spark)=>`<div style="flex:1;min-width:150px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px"><div style="font-size:11.5px;color:var(--ink3);font-weight:700;margin-bottom:5px">${t}</div><div style="font-size:24px;font-weight:700;color:var(--ink);letter-spacing:-.01em">${v}</div>${spark||''}<div style="font-size:11px;color:var(--ink2);margin-top:3px">${s||''}</div></div>`;
+  const kpi=(t,v,s,spark)=>`<div style="flex:1;min-width:150px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px"><div style="font-size:11.5px;color:var(--ink3);font-weight:700;margin-bottom:5px">${t}</div><div style="font-size:24px;font-weight:700;color:var(--ink);letter-spacing:-.01em">${v}</div>${spark||''}<div style="font-size:11px;color:var(--ink2);margin-top:3px">${s||''}</div></div>`;
   const _km=_salesMonths(), _cc=(typeof C!=='undefined')?C:(SALES&&SALES.channels)||{B2C:{ma:{}},B2B:{ma:{}},'별도채널':{ma:{}}};
   const _rollM=m=>{ let q=0; (SALES.prodList||[]).forEach(p=>{ if(_isExcl(p)||!_isRoll(p))return; q+=(SALES.prodAll[p].mq[m]||0); }); return q; };
   const _crM=m=>_carRegM(m);
@@ -9903,7 +10067,7 @@ function salesItemClassHTML(){
       const tg= admin? `<select class="sales-type" data-mat="${em}" style="padding:2px 5px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)"><option value="roll"${cur==='roll'?' selected':''}>롤</option><option value="goods"${cur==='goods'?' selected':''}>일반</option><option value="excl"${cur==='excl'?' selected':''}>제외</option></select>` : (ex?'제외':(rt?'롤':'일반'));
       rowsH+=`<tr${ex?' style="opacity:.5"':''}><td ${tdl} style="padding-left:16px">${mat}</td><td ${td}>${roll(q)}</td><td ${td}>${tg}</td></tr>`; });
     const bulk= admin? `<span style="float:right;font-weight:400"><button class="sales-bulk acc-btn" data-mid="${encodeURIComponent(mid)}" data-val="roll" style="padding:1px 8px;font-size:11px">전체 롤</button> <button class="sales-bulk acc-btn" data-mid="${encodeURIComponent(mid)}" data-val="goods" style="padding:1px 8px;font-size:11px">전체 일반</button> <button class="sales-bulk acc-btn" data-mid="${encodeURIComponent(mid)}" data-val="excl" style="padding:1px 8px;font-size:11px">전체 제외</button></span>` : '';
-    s5+=`<details style="border:1px solid var(--line);border-radius:10px;margin-bottom:7px;background:var(--card)"><summary style="padding:9px 12px;cursor:pointer;font-weight:700;font-size:13px;list-style:none">${mid} <span style="color:var(--ink2);font-weight:400">· ${items.length}품목 · 수량 ${roll(gq)} · 롤 ${nRoll}/일반 ${nGoods}${nExcl?`/<span style="color:var(--neg)">제외 ${nExcl}</span>`:''}</span>${bulk}</summary><table class="dtbl" style="width:100%;border-collapse:collapse"><tr><th ${thl}>품목(MatName)</th><th ${th}>판매수량</th><th ${th}>분류</th></tr>${rowsH}</table></details>`; });
+    s5+=`<details style="border:1px solid var(--line);border-radius:8px;margin-bottom:7px;background:var(--card)"><summary style="padding:9px 12px;cursor:pointer;font-weight:700;font-size:13px;list-style:none">${mid} <span style="color:var(--ink2);font-weight:400">· ${items.length}품목 · 수량 ${roll(gq)} · 롤 ${nRoll}/일반 ${nGoods}${nExcl?`/<span style="color:var(--neg)">제외 ${nExcl}</span>`:''}</span>${bulk}</summary><table class="dtbl" style="width:100%;border-collapse:collapse"><tr><th ${thl}>품목(MatName)</th><th ${th}>판매수량</th><th ${th}>분류</th></tr>${rowsH}</table></details>`; });
   return s5;
 }
 
@@ -9912,7 +10076,7 @@ function _showShareCalc(td, e){
   const bn=td.getAttribute('data-sb')||'', bd=td.getAttribute('data-sd')||'', num=+td.getAttribute('data-sn')||0, den=+td.getAttribute('data-sden')||0, pl=td.getAttribute('data-sp')||'';
   const share=den>0?(num/den*100):0;
   let pop=document.getElementById('regionPop');
-  if(!pop){ pop=document.createElement('div'); pop.id='regionPop'; pop.style.cssText='position:fixed;z-index:99999;background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow-pop);padding:13px 15px;font-size:12.5px;max-width:300px;line-height:1.65'; (document.body||document.documentElement).appendChild(pop);
+  if(!pop){ pop=document.createElement('div'); pop.id='regionPop'; pop.style.cssText='position:fixed;z-index:99999;background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:8px;box-shadow:var(--shadow-pop);padding:13px 15px;font-size:12.5px;max-width:300px;line-height:1.65'; (document.body||document.documentElement).appendChild(pop);
     document.addEventListener('click', ev=>{ if(!pop||pop.style.display==='none') return; if(pop.contains(ev.target)) return; if(ev.target.closest && (ev.target.closest('[data-region]')||ev.target.closest('.shc'))) return; pop.style.display='none'; }, true); }
   pop.innerHTML=`<div style="font-weight:700;font-size:14px;margin-bottom:6px"><span style="color:var(--amber-ink)">${escapeHtml(bn)}</span> · ${escapeHtml(pl)}</div>`
     + `<div style="color:var(--ink3);font-size:11.5px;margin-bottom:9px">${escapeHtml(bd)}</div>`
@@ -9968,7 +10132,7 @@ function salesSettingsSectionHTML(){
   const _mt=sc.midType||{}, _kw=sc.exclKw||[];
   const _msel=mid=>`<select class="sc-mid" data-mid="${encodeURIComponent(mid)}" style="padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-size:12px"><option value="">자동</option><option value="roll"${_mt[mid]==='roll'?' selected':''}>롤</option><option value="goods"${_mt[mid]==='goods'?' selected':''}>일반</option><option value="excl"${_mt[mid]==='excl'?' selected':''}>제외</option></select>`;
   const _midTable=_mids.length?`<div class="srt" style="overflow-x:auto;max-height:320px;overflow-y:auto;margin-top:6px"><table class="dtbl" style="border-collapse:collapse"><tr><th ${thl}>중분류</th><th ${th}>규칙</th></tr>`+_mids.map(mid=>`<tr><td ${tdl}>${mid}</td><td style="padding:4px 10px;text-align:center">${_msel(mid)}</td></tr>`).join('')+`</table></div>`:`<div class="cap" style="margin-top:6px">매출 ERP 업로드 후 중분류 목록이 표시됩니다.</div>`;
-  const _chips=_kw.length?_kw.map((k,i)=>`<span style="display:inline-flex;align-items:center;gap:5px;background:var(--bg2);border:1px solid var(--line);border-radius:980px;padding:3px 6px 3px 11px;margin:3px 3px 0 0;font-size:12px">${escapeHtml(k)}<button class="kw-del" data-i="${i}" style="border:none;background:var(--line);color:var(--ink);border-radius:50%;width:17px;height:17px;cursor:pointer;font-size:12px;line-height:1;padding:0">×</button></span>`).join(''):`<span class="cap">등록된 키워드 없음</span>`;
+  const _chips=_kw.length?_kw.map((k,i)=>`<span style="display:inline-flex;align-items:center;gap:5px;background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:3px 6px 3px 11px;margin:3px 3px 0 0;font-size:12px">${escapeHtml(k)}<button class="kw-del" data-i="${i}" style="border:none;background:var(--line);color:var(--ink);border-radius:50%;width:17px;height:17px;cursor:pointer;font-size:12px;line-height:1;padding:0">×</button></span>`).join(''):`<span class="cap">등록된 키워드 없음</span>`;
   const ruleCard=`<div class="card set-card"><h3><span class="dot"></span>🎯 롤 분류 규칙 <span style="font-weight:400;font-size:12px;color:var(--ink2)">· 영구 저장 · 매 업로드 자동 적용</span></h3>
      <div class="cap">매번 품목을 제외할 필요 없이, <b>중분류 규칙</b>과 <b>제외 키워드</b>를 한 번만 설정하면 모든 업로드에 자동 적용됩니다. 개별 품목 예외는 아래 ‘품목 분류’에서 지정(규칙보다 우선).</div>
      <div style="margin:10px 0 4px"><b style="font-size:13px">제외 키워드</b> <span class="cap">품목명에 포함되면 자동 제외 (예: 증정·샘플·스티커)</span></div>
@@ -10088,7 +10252,7 @@ function renderSearch(){
     <button class="viewbtn sw-cpreset" data-p="all">전체</button>
     <button class="viewbtn sw-cpreset" data-p="none">해제</button>
     <span class="cap" style="margin-left:auto">${chartKwsDraw.length}/${kws.length}개 표시</span></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${kws.map((k,i)=>`<button class="sw-ctoggle" data-kw="${escapeHtml(k)}" title="${selSet.has(k)?'숨기기':'표시'}" style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12px;cursor:pointer;background:${selSet.has(k)?'var(--bg2)':'transparent'};opacity:${selSet.has(k)?'1':'.4'};font-weight:${selSet.has(k)?'700':'400'};color:var(--ink)">${dot(i)}${escapeHtml(k)}</button>`).join('')}</div>`;
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${kws.map((k,i)=>`<button class="sw-ctoggle" data-kw="${escapeHtml(k)}" title="${selSet.has(k)?'숨기기':'표시'}" style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:4px 11px;font-size:12px;cursor:pointer;background:${selSet.has(k)?'var(--bg2)':'transparent'};opacity:${selSet.has(k)?'1':'.4'};font-weight:${selSet.has(k)?'700':'400'};color:var(--ink)">${dot(i)}${escapeHtml(k)}</button>`).join('')}</div>`;
   // 차트 모드: 추이 / 순위 / 집중 비교
   const cmode = SWF.chartMode||'trend';
   const modeSeg = `<div class="seg" id="swModeSeg"><button data-cm="trend" class="${cmode==='trend'?'on':''}">추이</button><button data-cm="rank" class="${cmode==='rank'?'on':''}">순위</button><button data-cm="focus" class="${cmode==='focus'?'on':''}">집중 비교</button></div>`;
@@ -10110,7 +10274,7 @@ function renderSearch(){
   const chart=`<div class="card"><h3><span class="dot"></span>브랜드·경쟁사 검색량 <span class="rep-sub2">${cmode==='rank'?'월별 순위':cmode==='focus'?'집중 비교':'추이'}${SWF.year?' · '+SWF.year+'년':''}</span></h3>${_fbar([['보기', modeSeg], ['', chartCtrls]])}${chartInner}</div>`;
   const missing=_SW_PRESET.filter(k=>kws.indexOf(k)<0).length;
   const kwCard = admin?`<div class="card"><h3><span class="dot"></span>검색 키워드 <span class="rep-sub2">레이노 + 경쟁사 · 직접 추가·수정·삭제</span></h3>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px">${kws.map((k,i)=>`<span style="display:inline-flex;align-items:center;gap:7px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:5px 8px 5px 13px">${dot(i)}<input class="sw-kwedit" data-kw="${escapeHtml(k)}" value="${escapeHtml(k)}" title="클릭해 이름 수정" style="border:none;background:none;font-size:13px;font-weight:600;color:var(--ink);min-width:40px;width:${Math.min(Math.max(k.length,4)+1,18)}ch;outline:none"><button class="sw-kwdel" data-kw="${escapeHtml(k)}" title="키워드 삭제" style="border:none;background:none;color:var(--ink3);cursor:pointer;font-size:16px;line-height:1;padding:0 2px">×</button></span>`).join('')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px">${kws.map((k,i)=>`<span style="display:inline-flex;align-items:center;gap:7px;background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:5px 8px 5px 13px">${dot(i)}<input class="sw-kwedit" data-kw="${escapeHtml(k)}" value="${escapeHtml(k)}" title="클릭해 이름 수정" style="border:none;background:none;font-size:13px;font-weight:600;color:var(--ink);min-width:40px;width:${Math.min(Math.max(k.length,4)+1,18)}ch;outline:none"><button class="sw-kwdel" data-kw="${escapeHtml(k)}" title="키워드 삭제" style="border:none;background:none;color:var(--ink3);cursor:pointer;font-size:16px;line-height:1;padding:0 2px">×</button></span>`).join('')}</div>
     <div class="set-add"><input id="swKwInput" placeholder="경쟁사 키워드 추가 (예: 브이쿨)" style="max-width:240px"><button class="viewbtn" id="swKwAdd">＋ 키워드</button>${missing?`<button class="viewbtn" id="swPreset" style="margin-left:6px">기본 세트 불러오기 (+${missing})</button>`:''}</div>
     <div class="cap" style="margin-top:8px">키워드를 <b>직접 클릭해 이름을 수정</b>하거나, ＋ 추가 · × 삭제할 수 있어요(수정하면 월별 값도 함께 이동). 각 키워드의 월별 검색량은 아래 표에서 입력하고 <b>저장</b>하세요.</div></div>`:'';
   // ── 매트릭스: 키워드(행) × 월(열) · 셀 = 네이버 검색량 + 전년대비, 전월대비는 hover ──
@@ -10146,7 +10310,7 @@ function renderSearch(){
   const bulkCard = admin?`<div class="card"><h3><span class="dot"></span>붙여넣기로 일괄 입력 <span class="rep-sub2">엑셀/표 복사 → 붙여넣기</span></h3>
     <div class="cap">각 줄에 <b>키워드 값1 값2 …</b> 순으로 붙여넣으세요(탭·공백 구분). <b>값1의 월</b>을 아래에서 고르면 이후 열은 다음 달로 자동 채워집니다. 없는 키워드는 자동 추가돼요.</div>
     <div class="set-add" style="margin:10px 0"><span class="cap">값1(첫 열)의 월</span><input id="swBulkYm" type="month" value="2026-01" style="max-width:160px"></div>
-    <textarea id="swBulkText" rows="6" placeholder="레이노 4000 3980 4490 4500 4250&#10;레이노썬팅 4450 4870 6550 6180 6170" style="width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;font-family:ui-monospace,Menlo,monospace;background:var(--card);color:var(--ink)"></textarea>
+    <textarea id="swBulkText" rows="6" placeholder="레이노 4000 3980 4490 4500 4250&#10;레이노썬팅 4450 4870 6550 6180 6170" style="width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;font-family:ui-monospace,Menlo,monospace;background:var(--card);color:var(--ink)"></textarea>
     <div style="margin-top:10px"><button class="vc-save" id="swBulkApply">붙여넣기 불러오기</button> <span class="vc-status">불러온 뒤 위 표에서 확인하고 <b>저장</b>을 눌러야 클라우드에 반영됩니다.</span></div></div>`:'';
   box.innerHTML = kwCard + chart + `<div class="card"><h3><span class="dot"></span>검색량 추이 표 <span class="rep-sub2">키워드 × 월 · ${admin?'수기 입력':'읽기 전용'}</span></h3>${filterBar}${matrix}${addRow}${saveBar}</div>` + bulkCard;
   if(cmode==='rank'){ if(SWF.rankYm) drawSearchRank('swChart', SWF.rankYm, kws); }
@@ -11159,7 +11323,7 @@ async function boot(){
   let _pendingNav=null; try{ _pendingNav=JSON.parse(localStorage.getItem('rayno_nav')||'null'); }catch(e){}
   let _bootSkel=null;
   try{ if(document.body){ _bootSkel=document.createElement('div'); _bootSkel.id='bootSkel'; _bootSkel.setAttribute('aria-hidden','true');
-    _bootSkel.innerHTML='<div class="boot-skel-inner"><div class="skeleton skel-row" style="width:38%;height:24px;margin-bottom:18px"></div><div style="display:flex;gap:11px;flex-wrap:wrap;margin-bottom:14px"><div class="skeleton" style="flex:1;min-width:150px;height:84px;border-radius:14px"></div><div class="skeleton" style="flex:1;min-width:150px;height:84px;border-radius:14px"></div><div class="skeleton" style="flex:1;min-width:150px;height:84px;border-radius:14px"></div><div class="skeleton" style="flex:1;min-width:150px;height:84px;border-radius:14px"></div></div><div class="skeleton" style="height:230px;border-radius:14px"></div></div>';
+    _bootSkel.innerHTML='<div class="boot-skel-inner"><div class="skeleton skel-row" style="width:38%;height:24px;margin-bottom:18px"></div><div style="display:flex;gap:11px;flex-wrap:wrap;margin-bottom:14px"><div class="skeleton" style="flex:1;min-width:150px;height:84px;border-radius:var(--r)"></div><div class="skeleton" style="flex:1;min-width:150px;height:84px;border-radius:var(--r)"></div><div class="skeleton" style="flex:1;min-width:150px;height:84px;border-radius:var(--r)"></div><div class="skeleton" style="flex:1;min-width:150px;height:84px;border-radius:var(--r)"></div></div><div class="skeleton" style="height:230px;border-radius:var(--r)"></div></div>';
     document.body.appendChild(_bootSkel); setTimeout(()=>{ try{ _bootSkel&&_bootSkel.remove(); }catch(_){} }, 6000); } }catch(_){}
   applyConfigAndSettings();
   // 보안: 이전에 브라우저에 저장돼 자동 로그인되던 세션 토큰을 정리 → 새 접속 시 항상 재로그인
@@ -11312,7 +11476,7 @@ async function doSignup(){
 let _uCache=[];
 function _uBadge(n){
   const b=document.getElementById('userBtn');
-  if(b) b.textContent = n>0 ? ('👥 사용자 승인 '+n) : '👥 사용자 승인';
+  if(b) b.textContent = n>0 ? ('사용자 승인 '+n) : '사용자 승인';
   try{
     const el=document.querySelector('.rsb-item[data-k="users"] .rsb-lbl');
     if(el) el.textContent = n>0 ? ('사용자 승인 ('+n+')') : '사용자 승인';
@@ -12397,7 +12561,7 @@ boot();
       '@keyframes erpPulse{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.5)}50%{box-shadow:0 0 0 6px rgba(34,197,94,0)}}'+
       '@media(max-width:560px){.erp-live{font-size:12px;padding:6px 11px}}'+
       '.stale-banner{display:none;align-items:flex-start;gap:10px;margin:10px 0 0;padding:12px 15px;'+
-      'border-radius:10px;font-size:13px;line-height:1.55;border:1px solid transparent}'+
+      'border-radius:8px;font-size:13px;line-height:1.55;border:1px solid transparent}'+
       '.stale-banner .sb-ic{font-size:16px;line-height:1.3;flex:0 0 auto}'+
       '.stale-banner .sb-tx{display:flex;flex-direction:column;gap:2px}'+
       '.stale-banner .sb-tx b{font-weight:700}'+
@@ -12860,7 +13024,7 @@ function _yoyWarrYM(){ try{ if(typeof YOY!=='undefined'&&YOY&&YOY.warranty&&Obje
 function _yoyGlassYM(){ try{ if(typeof YOY!=='undefined'&&YOY&&YOY.glass&&Object.keys(YOY.glass).length) return YOY.glass; }catch(_){ } const out={}; try{ ((typeof GLASS!=='undefined'&&GLASS&&GLASS.rows)||[]).forEach(r=>{ const ds=String(_glassDateStr(r)||''); if(!/^\d{4}-\d{2}/.test(ds))return; const y=+ds.slice(0,4),m=+ds.slice(5,7); if(!m)return; (out[y]=out[y]||{})[m]=(out[y][m]||0)+1; }); }catch(_){ } return out; }
 
 function _yoyEmpty(title,msg){
-  return `<div class="card"><h3 style="margin:0 0 8px"><span class="dot"></span>${title}</h3><div style="padding:22px 14px;text-align:center;color:var(--ink3);font-size:13px;background:var(--bg2,#f7f8fa);border-radius:10px">${msg}</div></div>`;
+  return `<div class="card"><h3 style="margin:0 0 8px"><span class="dot"></span>${title}</h3><div style="padding:22px 14px;text-align:center;color:var(--ink3);font-size:13px;background:var(--bg2,#f7f8fa);border-radius:8px">${msg}</div></div>`;
 }
 function _yoyBuild(key,title,months,curOf,prevOf,fmt,curLab,prevLab,topExtra,noPrev){
   const curArr=months.map(curOf), prevArr=months.map(prevOf);
