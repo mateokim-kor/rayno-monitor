@@ -2340,6 +2340,7 @@
       <button class="nav-btn" data-rview="dealer"><span data-txt="tabDealer">대리점 현황</span></button>
       <button class="nav-btn" data-rview="search"><span data-txt="tabSearch">브랜드 검색량</span></button>
       <button class="nav-btn" data-rview="warrReport"><span data-txt="tabWarrReport">보증서 리포트</span></button>
+      <button class="nav-btn" data-rview="ga"><span>홈페이지 분석</span></button>
       </div>
       <div class="nav-tools">
         <span class="admin-flag" id="raynoAdminFlag" style="display:none">🔓 관리자 모드</span>
@@ -2363,6 +2364,7 @@
     <div id="rShare" style="display:none"></div>
     <div id="rCarReg" style="display:none"></div>
     <div id="rYoY" style="display:none"></div>
+    <div id="rGa" style="display:none"></div>
     <input type="file" id="warrFileInput" accept=".xlsx,.xls" hidden>
     <input type="file" id="salesFileInput" accept=".xls,.xlsx,.csv,.txt" hidden><input type="file" id="salesPrevFileInput" accept=".xls,.xlsx,.csv,.txt" hidden>
     <input type="file" id="glassFileInput" accept=".xlsx,.xls" hidden>
@@ -10466,7 +10468,7 @@ function renderWarrReport(){
 
   box.innerHTML = headCard + kpiCard + insightCard + (moverCard?`<div class="biz-grid" style="grid-template-columns:1fr 1fr">${moverCard}${dailyCard}</div>`:dailyCard) + compGrid;
 }
-const RVIEW_BOX={dash:'rDash', warranty:'rWarranty', warrReport:'rWarrReport', glass:'rGlass', dealer:'rDealer', search:'rSearch', revenue:'rRevenue', share:'rShare', carreg:'rCarReg', yoy:'rYoY'};
+const RVIEW_BOX={dash:'rDash', warranty:'rWarranty', warrReport:'rWarrReport', glass:'rGlass', dealer:'rDealer', search:'rSearch', revenue:'rRevenue', share:'rShare', carreg:'rCarReg', yoy:'rYoY', ga:'rGa'};
 function _saveNav(){ try{ localStorage.setItem('rayno_nav', JSON.stringify({ ws:workspace, cv:(typeof state!=='undefined'&&state&&state.view)||'dash', rv:rview })); }catch(e){} }
 function _sbSyncActive(){
   try{
@@ -10519,6 +10521,7 @@ function _dispatchRView(v){
   else if(v==='yoy') renderYoY();
   else if(v==='share') renderShare();
   else if(v==='carreg') renderCarReg();
+  else if(v==='ga') renderGa();
   else renderRevenue();
 }
 function _renderRViewStamped(v){ _dispatchRView(v); const b=document.getElementById(RVIEW_BOX[v]); if(b){ b.__rsig=_rviewSig(); b.__rdone=1; } }
@@ -12189,6 +12192,7 @@ function _applySidebarLayout(){
         {t:'대리점 현황', ic:'store', k:'rayno:dealer', d:'대리점별 실적과 담당 지부를 관리합니다', go:()=>goRayno('dealer')},
         {t:'검색량 분석', ic:'search', k:'rayno:search', d:'브랜드·제품 검색량 추이를 분석합니다', go:()=>goRayno('search')},
         {t:'보증서 리포트', ic:'clipboard', k:'rayno:warrReport', d:'보증서 데이터 기반 분석 리포트', go:()=>goRayno('warrReport')},
+        {t:'홈페이지 분석', ic:'chart', k:'rayno:ga', d:'홈페이지 방문과 방문자의 행동을 봅니다', go:()=>goRayno('ga')},
       ]},
       {h:'관리자', admin:true, items:[
         {t:'사용자 승인', ic:'users', k:'users', d:'가입 신청을 승인하고 이용자를 관리합니다', go:()=>{ try{ setWorkspace('users'); }catch(_){} }},
@@ -13315,5 +13319,206 @@ document.addEventListener('click', function(e){
   if(typeof renderYoY==='function') renderYoY();
 });
 </script>
+<!-- GA-TAB:BEGIN · 홈페이지 분석 탭 — 원본은 회사 저장소 rayno-homepage 의 deploy/google/lab-tab/ (여기서 고치지 말고 원본을 고쳐 다시 넣는다) -->
+<style id="ga-tab-css">
+  /* 홈페이지 분석 탭 — 모두 #rGa 아래. 색 · 글자는 인사이트 랩의 변수(--card · --line · --amber …)를 그대로 쓴다 */
+  #rGa .ga-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  #rGa .ga-head h3{margin-bottom:4px}
+  #rGa .ga-meta{font-size:12px;color:var(--ink2);line-height:1.7}
+  #rGa .ga-meta b{color:var(--ink);font-weight:700}
+  #rGa .ga-note{margin-top:12px;padding:9px 12px;border-left:3px solid var(--amber);background:var(--bg2);font-size:12px;color:var(--ink2);line-height:1.65;border-radius:0 8px 8px 0}
+  #rGa .ga-warn{border-left-color:var(--neg)}
+  #rGa .ga-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:16px}
+  #rGa .ga-kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px 14px;box-shadow:var(--shadow)}
+  #rGa .ga-kpi .lab{font-size:12px;color:var(--ink2);font-weight:600}
+  #rGa .ga-kpi .val{font-size:27px;font-weight:700;letter-spacing:-.03em;margin-top:6px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  #rGa .ga-kpi .val small{font-size:14px;font-weight:600;margin-left:1px}
+  #rGa .ga-kpi .sub{font-size:11.5px;color:var(--ink3);margin-top:5px;line-height:1.5}
+  #rGa .ga-d{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #rGa .ga-up{color:var(--pos)} #rGa .ga-down{color:var(--neg)} #rGa .ga-flat{color:var(--ink3)}
+  #rGa .ga-2col{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-bottom:16px;align-items:start}
+  #rGa .ga-2col>.card{margin-bottom:0}
+  #rGa .ga-chart{position:relative;height:260px;margin-top:8px}
+  #rGa .ga-bars{display:flex;flex-direction:column;gap:9px;margin-top:10px}
+  #rGa .ga-bar{display:grid;grid-template-columns:minmax(92px,150px) 1fr auto;gap:10px;align-items:center;font-size:12.5px}
+  #rGa .ga-bar .nm{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #rGa .ga-bar .tr{height:10px;background:var(--bg2);border-radius:3px;overflow:hidden}
+  #rGa .ga-bar .fl{display:block;height:100%;background:var(--amber);border-radius:3px;min-width:2px}
+  #rGa .ga-bar .fl.mute{background:var(--ink3)}
+  #rGa .ga-bar .vl{font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap;text-align:right;min-width:118px}
+  #rGa .ga-bar .vl i{font-style:normal;color:var(--ink3);margin-left:6px}
+  #rGa .ga-sub{font-size:12.5px;font-weight:700;color:var(--ink);margin:18px 0 6px}
+  #rGa .ga-tbl td,#rGa .ga-tbl th{white-space:normal}
+  #rGa .ga-tbl td.num,#rGa .ga-tbl th.num{text-align:right;white-space:nowrap}
+  #rGa .ga-tbl .pg{font-weight:600;color:var(--ink)}
+  #rGa .ga-tbl td{padding-top:8px;padding-bottom:8px}
+  #rGa .ga-tbl .pth{font-size:11.5px;color:var(--ink3);font-weight:400;word-break:break-all;margin-left:8px}
+  #rGa .ga-acts{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  #rGa .ga-act{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  #rGa .ga-act .t{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  #rGa .ga-act .t b{font-size:13.5px;color:var(--ink)}
+  #rGa .ga-act .t .n{font-size:20px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  #rGa .ga-act .t .n small{font-size:12px;font-weight:600;margin-left:1px}
+  #rGa .ga-act .ex{font-size:11.5px;color:var(--ink3);margin:3px 0 8px;line-height:1.55}
+  #rGa .ga-rows{font-size:12.5px;width:100%}
+  #rGa .ga-rows td{padding:5px 0;border-top:1px solid var(--line);white-space:normal;color:var(--ink2)}
+  #rGa .ga-rows td.num{text-align:right;white-space:nowrap;color:var(--ink);padding-left:12px;width:1%}
+  #rGa .ga-empty{color:var(--ink3);font-size:12.5px;padding:10px 0}
+  #rGa .ga-foot{font-size:11.5px;color:var(--ink3);line-height:1.7;margin:4px 2px 0}
+  @media (max-width:1180px){ #rGa .ga-kpis{grid-template-columns:repeat(3,1fr)} }
+  @media (max-width:860px){
+    #rGa .ga-kpis{grid-template-columns:repeat(2,1fr);gap:10px}
+    #rGa .ga-2col,#rGa .ga-acts{grid-template-columns:1fr}
+    #rGa .ga-kpi .val{font-size:23px}
+    #rGa .ga-bar{grid-template-columns:minmax(76px,104px) 1fr auto}
+    #rGa .ga-bar .vl{min-width:0}
+    #rGa .ga-chart{height:220px}
+    #rGa .ga-kpi:last-child{grid-column:1/-1}
+    #rGa .ga-tbl .pth{display:block;margin-left:0;margin-top:2px}
+  }
+</style>
+<script id="ga-tab-js">
+/* 홈페이지 분석 탭 (레이노 데이터 → 홈페이지 분석)
+   보관함의 ga.json 한 파일을 읽어 그린다. 그 파일은 회사 저장소(rayno-homepage)의 자동화가 날마다 구글 애널리틱스에서 읽어 올린다.
+   이 탭은 읽기만 한다 — 아무것도 저장하지 않는다. 파일에서 온 글자는 모두 escapeHtml 을 거쳐 화면에 넣는다(주소 · 출처 이름은 바깥에서 온 글자다). */
+(function(){
+  'use strict';
+  var FILE='ga.json', WINS=['7','28','90'];
+  var S={ data:null, loaded:false, bad:false, p:null, at:0, win:'28', metric:'sessions' };
+  var CH={ 'Organic Search':'검색', 'Direct':'주소를 직접 입력 · 즐겨찾기', 'Referral':'다른 사이트의 링크', 'Organic Social':'SNS', 'Paid Search':'검색 광고', 'Paid Social':'SNS 광고',
+    'Email':'이메일', 'Organic Video':'동영상', 'Paid Video':'동영상 광고', 'Display':'배너 광고', 'Organic Shopping':'쇼핑', 'Paid Shopping':'쇼핑 광고', 'Cross-network':'구글 통합 광고',
+    'Affiliates':'제휴', 'Audio':'오디오', 'SMS':'문자', 'Mobile Push Notifications':'앱 알림', 'Paid Other':'그 밖의 광고', 'Unassigned':'분류 안 됨', '(other)':'그 밖' };
+  var DEV={ mobile:'휴대폰', desktop:'PC', tablet:'태블릿', 'smart tv':'TV' };
+  var METRICS={ users:'방문자', sessions:'방문 수', views:'본 페이지 수' };
+  var ACTS=[
+    { e:'call_click', t:'전화 버튼 누름', ex:'대리점 · 고객센터의 전화 버튼을 누른 횟수', by:['type','id'] },
+    { e:'warranty_lookup', t:'품질보증서 조회', ex:'조회한 결과가 무엇이었는지 (고객 정보는 세지 않습니다)', by:['method','id'] },
+    { e:'price_select', t:'SKINS 가격 고르기', ex:'SKINS 상세에서 농도 · 차종을 고른 횟수', by:['type','id'] },
+    { e:'faq_open', t:'질문 펼쳐 보기', ex:'자주 묻는 질문을 펼친 횟수', by:['type','id'] },
+    { e:'detail_open', t:'SKINS 자세히 펼치기', ex:'SKINS 상세의 펼침 줄을 연 횟수', by:['id'] }
+  ];
+  function esc(s){ return (typeof escapeHtml==='function') ? escapeHtml(s==null?'':s) : String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function num(v){ v=+v; return isFinite(v)?v:0; }
+  function pick(map, k){ return (map && typeof k==='string' && Object.prototype.hasOwnProperty.call(map, k) && typeof map[k]==='string') ? map[k] : ''; }   /* 이름표에서 찾기 — 파일에서 온 글자가 이름표 밖의 것을 꺼내지 못하게 */
+  function fmt(v){ return Math.round(num(v)).toLocaleString('ko-KR'); }
+  function md(d){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d||'')); return m ? (+m[2])+'/'+(+m[3]) : ''; }
+  function ymd(d){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d||'')); return m ? m[1]+'.'+m[2]+'.'+m[3] : ''; }
+  function dur(sec){ sec=Math.round(num(sec)); var m=Math.floor(sec/60), s=sec%60; return m ? (m+'분 '+s+'초') : (s+'초'); }
+  /* 앞 기간 대비. 화살표와 글자를 함께 쓴다(색만으로 알리지 않는다) */
+  function delta(cur, prev){
+    cur=num(cur); prev=num(prev);
+    if(!prev){ return cur ? '<span class="ga-d ga-flat">앞 기간 0</span>' : '<span class="ga-d ga-flat">–</span>'; }
+    var p=(cur-prev)/prev*100, a=Math.abs(p), txt=(a>=100?Math.round(a):a.toFixed(1))+'%';
+    if(a<0.05) return '<span class="ga-d ga-flat">변화 없음</span>';
+    return p>0 ? '<span class="ga-d ga-up">▲ '+txt+'</span>' : '<span class="ga-d ga-down">▼ '+txt+'</span>';
+  }
+  function load(){
+    if(S.p) return S.p;
+    S.p=Promise.resolve().then(function(){ return (typeof cloudLoadJSON==='function') ? cloudLoadJSON(FILE) : null; })
+      .then(function(j){ var ok=!!(j && j.version===1 && j.windows && Array.isArray(j.daily)); S.bad=!!(j && !ok); if(ok) S.data=j; })
+      .catch(function(){})
+      .then(function(){ S.loaded=true; S.at=Date.now(); S.p=null; });
+    return S.p;
+  }
+  function again(){ try{ if(typeof rview!=='undefined' && rview==='ga'){ if(typeof _renderRViewStamped==='function') _renderRViewStamped('ga'); else draw(); } }catch(_){} }
+  function seg(id, items, cur){ return '<div class="seg" id="'+id+'">'+items.map(function(it){ return '<button type="button" data-v="'+esc(it[0])+'" class="'+(it[0]===cur?'on':'')+'">'+esc(it[1])+'</button>'; }).join('')+'</div>'; }
+  function bars(rows, total, mute){
+    if(!rows.length) return '<div class="ga-empty">이 기간에는 기록이 없습니다.</div>';
+    var max=Math.max.apply(null, rows.map(function(r){ return num(r.cur); }))||1;
+    return '<div class="ga-bars">'+rows.map(function(r){ var c=num(r.cur), share=total? (c/total*100):0;
+      return '<div class="ga-bar"><span class="nm" title="'+esc(r.title||r.name)+'">'+esc(r.name)+'</span><span class="tr"><span class="fl'+(mute?' mute':'')+'" style="width:'+(c/max*100).toFixed(1)+'%"></span></span>'
+        +'<span class="vl">'+fmt(c)+'<i>'+(share>=10?Math.round(share):share.toFixed(1))+'%</i></span></div>'; }).join('')+'</div>';
+  }
+  function sum(rows, k){ return rows.reduce(function(a,r){ return a+num(r[k]); }, 0); }
+  function draw(){
+    var box=document.getElementById('rGa'); if(!box) return;
+    if(!S.loaded){ box.innerHTML='<div style="padding:64px 16px;text-align:center;color:var(--ink3);font-size:13px">데이터 불러오는 중…</div>'; load().then(again); return; }
+    if(Date.now()-S.at>600000 && !S.p){ load().then(again); }          // 10분이 지났으면 새 파일이 있는지 다시 본다(화면은 지금 것으로 먼저 그린다)
+    var D=S.data;
+    if(!D){ box.innerHTML='<div class="card"><h3><span class="dot"></span>홈페이지 방문 분석</h3><div class="cap" style="margin:6px 0 0">'
+      +(S.bad?'숫자 파일의 형식이 이 화면과 맞지 않습니다. 화면을 새로 고쳐도 같으면 관리자에게 알려 주세요.':'아직 숫자가 없습니다. 자동으로 가져오기가 시작되면 여기에 나옵니다.')+'</div></div>'; return; }
+    if(WINS.indexOf(S.win)<0 || !D.windows[S.win]) S.win=WINS.filter(function(w){ return D.windows[w]; })[0]||'28';
+    function list(v){ return Array.isArray(v)?v:[]; }
+    var W=D.windows[S.win]||{}, T=W.totals||{}, tc=T.cur||{}, tp=T.prev||{}, n=+S.win;
+    var cr=W.cur||{}, pr=W.prev||{};
+    var age=D.generated_at ? Math.floor((Date.now()-Date.parse(D.generated_at))/86400000) : 0;
+    var notes=(Array.isArray(D.notes)?D.notes:[]).map(function(t){ return '<div class="ga-note">'+esc(t)+'</div>'; }).join('');
+    if(age>=3) notes='<div class="ga-note ga-warn">숫자가 '+age+'일 전에 가져온 것입니다. 자동으로 가져오기가 멈췄을 수 있습니다 — 관리자에게 알려 주세요.</div>'+notes;
+    var head='<div class="card"><div class="ga-head"><div><h3><span class="dot"></span>홈페이지 방문 분석</h3>'
+      +'<div class="ga-meta"><b>'+esc(D.site||'')+'</b> · '+esc(ymd(cr.start))+' ~ '+esc(ymd(cr.end))+' ('+n+'일)<br>비교하는 앞 기간 '+esc(ymd(pr.start))+' ~ '+esc(ymd(pr.end))
+      +(D.generated_at?' · 가져온 때 '+esc(new Date(D.generated_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})):'')+'</div></div>'
+      +seg('gaWin', [['7','최근 7일'],['28','최근 28일'],['90','최근 90일']], S.win)+'</div>'+notes+'</div>';
+    var newShare=num(tc.users)? num(tc.new)/num(tc.users)*100 : 0, pps=num(tc.sessions)? num(tc.views)/num(tc.sessions) : 0;
+    function kpi(lab, val, sub){ return '<div class="ga-kpi"><div class="lab">'+lab+'</div><div class="val">'+val+'</div><div class="sub">'+sub+'</div></div>'; }
+    var kpis='<div class="ga-kpis">'
+      +kpi('방문자', fmt(tc.users)+'<small>명</small>', delta(tc.users,tp.users)+' · 앞 기간 '+fmt(tp.users)+'명')
+      +kpi('방문 수', fmt(tc.sessions)+'<small>번</small>', delta(tc.sessions,tp.sessions)+' · 앞 기간 '+fmt(tp.sessions)+'번')
+      +kpi('본 페이지 수', fmt(tc.views)+'<small>쪽</small>', delta(tc.views,tp.views)+' · 한 번 방문에 '+pps.toFixed(1)+'쪽')
+      +kpi('처음 온 방문자', fmt(tc.new)+'<small>명</small>', delta(tc.new,tp.new)+' · 방문자의 '+Math.round(newShare)+'%')
+      +kpi('한 번 방문에 머문 시간', esc(dur(tc.avg_dur)), delta(tc.avg_dur,tp.avg_dur)+' · 앞 기간 '+esc(dur(tp.avg_dur)))
+      +'</div>';
+    var trend='<div class="card"><div class="ga-head"><div><h3><span class="dot"></span>날짜별 '+esc(METRICS[S.metric])+'</h3><div class="cap" style="margin-bottom:0">주황 선이 이번 기간, 회색 점선이 바로 앞의 같은 길이 기간입니다.</div></div>'
+      +seg('gaMetric', [['users','방문자'],['sessions','방문 수'],['views','본 페이지 수']], S.metric)+'</div><div class="ga-chart"><canvas id="gaTrend"></canvas></div></div>';
+    var chRows=list(W.channels).map(function(r){ return { name:pick(CH, r.k)||r.k, title:r.k, cur:r.cur, prev:r.prev }; }).filter(function(r){ return num(r.cur)>0; }).sort(function(a,b){ return num(b.cur)-num(a.cur); });
+    var chTot=sum(chRows,'cur');
+    var src=list(W.sources).filter(function(r){ return num(r.cur)>0; }).slice(0,10);
+    var ai=list(W.ai).filter(function(r){ return num(r.cur)>0||num(r.prev)>0; }), aiCur=sum(ai,'cur'), aiPrev=sum(ai,'prev');
+    var from='<div class="card"><h3><span class="dot"></span>어디서 왔나</h3><div class="cap" style="margin-bottom:0">방문 수 기준 · 오른쪽은 전체에서 차지하는 비율</div>'+bars(chRows, chTot)
+      +'<div class="ga-sub">자세한 출처 (많은 순)</div>'
+      +(src.length?'<table class="ga-rows">'+src.map(function(r){ return '<tr><td>'+esc(r.k)+'</td><td class="num">'+fmt(r.cur)+'번</td><td class="num">'+delta(r.cur,r.prev)+'</td></tr>'; }).join('')+'</table>':'<div class="ga-empty">이 기간에는 기록이 없습니다.</div>')
+      +'<div class="ga-sub">AI 서비스에서 온 방문</div>'
+      +(ai.length?'<div class="cap" style="margin-bottom:4px">ChatGPT · Perplexity · Gemini 같은 AI 서비스의 답변에 걸린 링크로 들어온 방문입니다. 모두 '+fmt(aiCur)+'번 '+delta(aiCur,aiPrev)+'</div><table class="ga-rows">'
+          +ai.slice(0,8).map(function(r){ return '<tr><td>'+esc(r.k)+'</td><td class="num">'+fmt(r.cur)+'번</td></tr>'; }).join('')+'</table>'
+        :'<div class="ga-empty">이 기간에는 AI 서비스에서 온 방문이 잡히지 않았습니다.</div>')
+      +'</div>';
+    var dvRows=list(W.devices).map(function(r){ return { name:pick(DEV, String(r.k).toLowerCase())||r.k, title:r.k, cur:r.cur }; }).filter(function(r){ return num(r.cur)>0; }).sort(function(a,b){ return num(b.cur)-num(a.cur); });
+    var pages=list(W.pages).filter(function(r){ return num(r.cur)>0; }).slice(0,15), names=D.page_names||{};
+    var dev='<div class="card"><h3><span class="dot"></span>무엇으로 봤나</h3><div class="cap" style="margin-bottom:0">방문 수 기준</div>'+bars(dvRows, sum(dvRows,'cur'), true)+'</div>';
+    var pg='<div class="card"><h3><span class="dot"></span>많이 본 페이지</h3><div class="cap">본 횟수가 많은 순 · 위에서 15개</div>'
+      +(pages.length?'<div class="tbl-wrap"><table class="ga-tbl"><thead><tr><th>페이지</th><th class="num">본 횟수</th><th class="num">앞 기간 대비</th></tr></thead><tbody>'
+        +pages.map(function(r){ var nm=pick(names, r.k); return '<tr><td><span class="pg">'+esc(nm||r.k)+'</span>'+(nm?'<span class="pth">'+esc(r.k)+'</span>':'')+'</td><td class="num">'+fmt(r.cur)+'</td><td class="num">'+delta(r.cur,r.prev)+'</td></tr>'; }).join('')
+        +'</tbody></table></div>':'<div class="ga-empty">이 기간에는 기록이 없습니다.</div>')+'</div>';
+    var ev=list(W.events);
+    function act(a){
+      var rows=ev.filter(function(r){ return r.e===a.e; }), cur=sum(rows,'cur'), prev=sum(rows,'prev');
+      var g=Object.create(null); rows.forEach(function(r){ var key=a.by.map(function(f){ return r[f]||''; }).filter(Boolean).join(' · ')||'(구분 없음)'; g[key]=(g[key]||0)+num(r.cur); });
+      var list=Object.keys(g).map(function(k){ return [k,g[k]]; }).filter(function(x){ return x[1]>0; }).sort(function(x,y){ return y[1]-x[1]; }).slice(0,6);
+      return '<div class="ga-act"><div class="t"><b>'+esc(a.t)+'</b><span class="n">'+fmt(cur)+'<small>번</small></span></div><div class="ex">'+esc(a.ex)+' · '+delta(cur,prev)+'</div>'
+        +(list.length?'<table class="ga-rows">'+list.map(function(x){ return '<tr><td>'+esc(x[0])+'</td><td class="num">'+fmt(x[1])+'번</td></tr>'; }).join('')+'</table>':'<div class="ga-empty">이 기간에는 기록이 없습니다.</div>')+'</div>';
+    }
+    var acts='<div class="card"><h3><span class="dot"></span>방문자가 한 행동</h3><div class="cap">방문에서 그치지 않고 무엇을 눌렀는지입니다. 새 홈페이지에서만 세는 숫자입니다.</div><div class="ga-acts">'+ACTS.map(act).join('')+'</div></div>';
+    var foot='<div class="ga-foot">숫자는 구글 애널리틱스에서 하루 한 번 자동으로 가져옵니다. 어제까지의 숫자이고, 최근 하루 이틀은 구글 쪽 집계가 끝나면서 조금 늘 수 있습니다.<br>'
+      +'방문자 = 그 기간에 홈페이지에 온 사람 수(같은 사람은 한 번) · 방문 수 = 들어온 횟수 · 본 페이지 수 = 열어 본 페이지를 모두 더한 수</div>';
+    box.innerHTML=head+kpis+trend+'<div class="ga-2col">'+from+'<div>'+dev+pg+'</div></div>'+acts+foot;
+    chart(D, n);
+  }
+  function chart(D, n){
+    if(typeof makeChart!=='function' || !document.getElementById('gaTrend')) return;
+    var all=D.daily||[], cur=all.slice(Math.max(0, all.length-n)), prev=all.slice(Math.max(0, all.length-2*n), Math.max(0, all.length-n));
+    var k=S.metric, ck=(typeof _ck==='function')?_ck():{ grid:'#e4e1d8', sub:'#8c897f', bar:'#b9b5a8' };
+    var amber=(getComputedStyle(document.documentElement).getPropertyValue('--amber')||'#f4911c').trim()||'#f4911c';
+    var off=n-prev.length;                                   // 앞 기간의 기록이 모자라면 뒤쪽에 맞춘다
+    var pv=cur.map(function(_,i){ var r=prev[i-off]; return r?num(r[k]):null; });
+    makeChart('gaTrend', { type:'line',
+      data:{ labels:cur.map(function(r){ return md(r.d); }), datasets:[
+        { label:'이번 기간', data:cur.map(function(r){ return num(r[k]); }), borderColor:amber, backgroundColor:amber, borderWidth:2, pointRadius:n>31?0:2, pointHoverRadius:4, tension:.25 },
+        { label:'앞 기간', data:pv, borderColor:ck.bar, backgroundColor:ck.bar, borderWidth:1.5, borderDash:[5,4], pointRadius:0, pointHoverRadius:3, tension:.25, spanGaps:true } ] },
+      options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
+        plugins:{ legend:{ display:true, position:'top', align:'end' },
+          tooltip:{ callbacks:{ label:function(c){ var d=c.datasetIndex===0 ? cur[c.dataIndex] : prev[c.dataIndex-off];
+            return c.dataset.label+(d?' ('+md(d.d)+')':'')+': '+(c.parsed.y==null?'–':Math.round(c.parsed.y).toLocaleString('ko-KR')); } } } },
+        scales:{ x:{ grid:{ display:false }, ticks:{ padding:8, maxTicksLimit:n>7?10:7, maxRotation:0, autoSkip:true } },
+          y:{ beginAtZero:true, grid:{ color:ck.grid }, ticks:{ padding:8, maxTicksLimit:6, callback:function(v){ return Number(v).toLocaleString('ko-KR'); } } } } } });
+  }
+  document.addEventListener('click', function(e){
+    var b=e.target && e.target.closest ? e.target.closest('#gaWin button, #gaMetric button') : null; if(!b) return;
+    if(b.parentNode.id==='gaWin') S.win=b.getAttribute('data-v'); else S.metric=b.getAttribute('data-v');
+    if(!METRICS[S.metric]) S.metric='sessions';
+    draw();
+  });
+  window.renderGa=draw;
+})();
+</script>
+<!-- GA-TAB:END -->
 </body>
 </html>
